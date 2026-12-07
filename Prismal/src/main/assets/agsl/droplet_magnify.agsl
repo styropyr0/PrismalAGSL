@@ -1,0 +1,14 @@
+uniform shader content;
+
+uniform float2 size;
+uniform float2 offset;
+uniform float bulge;
+
+half4 main(float2 coord) {
+    float2 halfSize = size * 0.5;
+    float2 p = (coord + offset) - halfSize;
+    float r = min(length(p / halfSize), 1.0);
+    float dome = sqrt(1.0 - r * r);
+    float scale = 1.0 / (1.0 - bulge * (1.0 - dome));
+    return content.eval(halfSize - offset + p * scale);
+}

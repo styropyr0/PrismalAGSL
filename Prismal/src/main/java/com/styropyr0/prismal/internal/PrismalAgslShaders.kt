@@ -29,6 +29,10 @@ internal val PrismalRectRefractionDispersionShader: String
     get() = PrismalAgslAssets.load("rect_refraction_dispersion.agsl", ROUNDED_RECT_SDF)
 
 @get:Language("AGSL")
+internal val PrismalDropletMagnifyShader: String
+    get() = PrismalAgslAssets.load("droplet_magnify.agsl")
+
+@get:Language("AGSL")
 internal val PrismalDefaultSpecularShader: String
     get() = PrismalAgslAssets.load("default_specular.agsl", ROUNDED_RECT_SDF)
 

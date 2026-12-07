@@ -33,9 +33,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
 import com.styropyr0.prismal.PrismalBackdrop
+import com.styropyr0.prismal.PrismalGlassEffectProvider
 import com.styropyr0.prismal.drawPrismalGlass
+import com.styropyr0.prismal.effects.effect
 import com.styropyr0.prismal.effects.prismalLens
+import com.styropyr0.prismal.internal.PrismalDropletMagnifyShader
 import com.styropyr0.prismal.internal.PrismalPlatformMagnifierBridge
+import com.styropyr0.prismal.internal.PrismalShaderEffect
+import com.styropyr0.prismal.isAGSLShaderSupported
 import com.styropyr0.prismal.shapes.PrismalCapsule
 import com.styropyr0.prismal.sources.prismalGlassLayer
 import com.styropyr0.prismal.sources.rememberPrismalGlassLayer
@@ -45,6 +50,7 @@ import com.styropyr0.prismal.specular.PrismalSpecular
 import com.styropyr0.prismal.depth.PrismalDepthInset
 import com.styropyr0.prismal.depth.PrismalDepthShadow
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
 
 /**
  * Hosts a text field and replaces its drag magnifier with an iOS-style glass loupe.
@@ -70,7 +76,9 @@ import kotlinx.coroutines.launch
  *
  * @param backdrop What is behind the text field; seen around the magnified content.
  * @param enabled When false, the system magnifier is left untouched and no loupe is shown.
- * @param zoom Magnification of the loupe content.
+ * @param zoom Magnification at the loupe's center.
+ * @param bulge How much the magnification falls off toward the rim, like a water droplet: the
+ *   center is magnified by [zoom] and the rim by about `zoom * (1 - bulge)` (`0f` = flat magnifier).
  * @param size Size of the loupe.
  * @param lift How far above the dragged text line the loupe's center sits.
  * @param refractionHeight Edge lens zone height of the loupe.
@@ -89,11 +97,12 @@ fun PrismalTextMagnifierHost(
     backdrop: PrismalBackdrop,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    zoom: Float = 1.5f,
-    size: DpSize = DpSize(120.dp, 60.dp),
-    lift: Dp = 60.dp,
-    refractionHeight: Dp = 30.dp,
-    refractionAmount: Dp = 14.dp,
+    zoom: Float = 1.8f,
+    bulge: Float = 0.35f,
+    size: DpSize = DpSize(108.dp, 88.dp),
+    lift: Dp = 74.dp,
+    refractionHeight: Dp = 36.dp,
+    refractionAmount: Dp = 18.dp,
     chromaticAberration: Float = 0.7f,
     surfaceColor: Color = Color.Black.copy(alpha = 0.03f),
     specular: PrismalSpecular? = PrismalSpecular.Default,
@@ -175,6 +184,7 @@ fun PrismalTextMagnifierHost(
         )
     }
 
+    val domeBulge = if (isAGSLShaderSupported()) bulge.coerceIn(0f, 0.8f) else 0f
     val magnifiedContent = rememberPrismalWrappedSource(contentLayer) { drawContent ->
         val focusInLoupe = lastFocusPoint - loupeTopLeft
         withTransform({
@@ -219,8 +229,11 @@ fun PrismalTextMagnifierHost(
                         backdrop = loupeBackdrop,
                         shape = { PrismalCapsule() },
                         effects = {
+                            val refractionHeightPx = with(density) { refractionHeight.toPx() }
+                            dropletMagnify(domeBulge)
+                            if (padding > 0f) padding += refractionHeightPx
                             prismalLens(
-                                refractionHeight = with(density) { refractionHeight.toPx() },
+                                refractionHeight = refractionHeightPx,
                                 refractionAmount = with(density) { refractionAmount.toPx() },
                                 depthEffect = true,
                                 chromaticAberration = chromaticAberration.coerceAtLeast(0f)
@@ -234,6 +247,17 @@ fun PrismalTextMagnifierHost(
             )
         }
     }
+}
+
+private fun PrismalGlassEffectProvider.dropletMagnify(bulge: Float) {
+    if (bulge <= 0f || !size.isSpecified) return
+    padding = maxOf(padding, ceil(size.maxDimension / 2f * bulge / (1f - bulge)) + 1f)
+    val shader = obtainAGSLShader("DropletMagnify", PrismalDropletMagnifyShader).apply {
+        setFloatUniform("size", size.width, size.height)
+        setFloatUniform("offset", -padding, -padding)
+        setFloatUniform("bulge", bulge)
+    }
+    effect(PrismalShaderEffect(shader, "content"))
 }
 
 /** Minimum gap kept between the loupe and the window edges. */
