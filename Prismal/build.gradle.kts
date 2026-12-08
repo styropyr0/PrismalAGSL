@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "com.github.styropyr0"
-version = "1.1.0"
+version = "1.0.8"
 
 abstract class GenerateAgslSources : DefaultTask() {
     @get:InputDirectory
