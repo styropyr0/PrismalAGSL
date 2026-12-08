@@ -71,11 +71,9 @@ import com.styropyr0.prismal.components.PrismalGlassProgressBar
 import com.styropyr0.prismal.components.PrismalGlassSlider
 import com.styropyr0.prismal.components.prismalMenuAnchor
 import com.styropyr0.prismal.drawPrismalGlass
-import com.styropyr0.prismal.prismalGlassEffects
 import com.styropyr0.prismal.shapes.PrismalCapsule
 import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
 import com.styropyr0.prismaltest.PlaygroundWallpaper
-import androidx.compose.ui.platform.LocalDensity
 
 private val Accent = Color(0xFF0A84FF)
 
@@ -174,7 +172,7 @@ internal fun MenuCard(backdrop: PrismalBackdrop, modifier: Modifier) {
         Spacer(Modifier.height(16.dp))
         Text("A glass dropdown anchored to its button.", color = palette.secondary, fontSize = 15.sp)
     }
-    PrismalGlassMenu(expanded = open, onDismissRequest = { open = false }, anchorBounds = anchor, backdrop = backdrop, width = 220.dp) {
+    PrismalGlassMenu(expanded = open, onDismissRequest = { open = false }, anchorBounds = anchor, backdrop = backdrop, width = 220.dp, effects = sceneGlassEffects()) {
         options.forEachIndexed { index, option ->
             PrismalGlassMenuItem(option, onClick = { selected = index; open = false }, selected = index == selected)
         }
@@ -223,7 +221,7 @@ internal fun MediaPlayerCard(backdrop: PrismalBackdrop, modifier: Modifier) {
 @Composable
 internal fun SearchFieldCard(backdrop: PrismalBackdrop, modifier: Modifier) {
     val palette = rememberWebPalette()
-    val density = LocalDensity.current
+    val sceneEffects = sceneGlassEffects()
     var query by remember { mutableStateOf("") }
     val results = listOf("Segmented control", "Slider", "Range slider", "Stepper", "Toggle", "Text magnifier", "Ruler selector")
         .filter { query.isNotBlank() && it.contains(query.trim(), ignoreCase = true) }
@@ -232,7 +230,7 @@ internal fun SearchFieldCard(backdrop: PrismalBackdrop, modifier: Modifier) {
             Modifier
                 .fillMaxWidth()
                 .height(48.dp)
-                .drawPrismalGlass(backdrop = backdrop, shape = { PrismalCapsule() }, effects = prismalGlassEffects(density))
+                .drawPrismalGlass(backdrop = backdrop, shape = { PrismalCapsule() }, effects = sceneEffects)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -321,7 +319,7 @@ internal fun BackgroundPicker(
                         if (choice != WallpaperChoice.Custom || upload.hasCustomImage) {
                             Wallpaper(choice, upload, Modifier.fillMaxSize())
                         } else {
-                            Box(Modifier.fillMaxSize().drawPrismalGlass(backdrop = backdrop, shape = { PrismalRoundedRectangle(18.dp) }, effects = prismalGlassEffects(LocalDensity.current)))
+                            Box(Modifier.fillMaxSize().drawPrismalGlass(backdrop = backdrop, shape = { PrismalRoundedRectangle(18.dp) }, effects = sceneGlassEffects()))
                             Icon(Icons.Filled.Add, contentDescription = "Upload image", tint = palette.text, modifier = Modifier.size(32.dp))
                         }
                     }

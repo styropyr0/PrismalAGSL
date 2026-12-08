@@ -75,7 +75,6 @@ import com.styropyr0.prismal.components.prismalMenuAnchor
 import com.styropyr0.prismal.drawPrismalGlass
 import com.styropyr0.prismal.effects.prismalBlur
 import com.styropyr0.prismal.effects.prismalLens
-import com.styropyr0.prismal.prismalGlassEffects
 import com.styropyr0.prismal.shapes.PrismalCapsule
 import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
 import com.styropyr0.prismal.sources.prismalGlassLayer
@@ -160,46 +159,49 @@ fun PrismalWebsite() {
     val scrim = if (dark) Color.Black else Color.White
 
     val pageLayer = rememberPrismalGlassLayer()
+    val lensSettings = remember { LensSettings() }
 
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().prismalGlassLayer(pageLayer)) {
-            Box(Modifier.fillMaxSize().prismalGlassLayer(backdrop)) {
-                Wallpaper(wallpaper, upload, Modifier.fillMaxSize())
-            }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.55f), scrim.copy(alpha = 0.35f))))
-            )
+    CompositionLocalProvider(LocalLensSettings provides lensSettings) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().prismalGlassLayer(pageLayer)) {
+                Box(Modifier.fillMaxSize().prismalGlassLayer(backdrop)) {
+                    Wallpaper(wallpaper, upload, Modifier.fillMaxSize())
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.55f), scrim.copy(alpha = 0.35f))))
+                )
 
-            Column(
-                Modifier.fillMaxSize().verticalScroll(scrollState),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
                 Column(
-                    Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 32.dp)
+                    Modifier.fillMaxSize().verticalScroll(scrollState),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(Modifier.height(140.dp))
-                    Hero(backdrop, onExplore = { selectTab(1) })
-                    Spacer(Modifier.height(120.dp))
-                    PageSection(Section.Components, "Every control, made of glass", "Live components rendered by Skia from the same shaders that run as AGSL on Android.", sectionOffsets) {
-                        ComponentGrid(backdrop)
+                    Column(
+                        Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 32.dp)
+                    ) {
+                        Spacer(Modifier.height(140.dp))
+                        Hero(backdrop, onExplore = { selectTab(1) })
+                        Spacer(Modifier.height(120.dp))
+                        PageSection(Section.Components, "Every control, made of glass", "Live components rendered by Skia from the same shaders that run as AGSL on Android.", sectionOffsets) {
+                            ComponentGrid(backdrop)
+                        }
+                        PageSection(Section.Magnifier, "Glass text magnifier", "Click into the text and drag to move the cursor or select. A liquid loupe follows the pointer.", sectionOffsets) {
+                            MagnifierDemo(backdrop)
+                        }
+                        PageSection(Section.Background, "Pick a backdrop", "Glass reads its surroundings. Swap the wallpaper or drop in your own image and watch every surface adapt.", sectionOffsets) {
+                            BackgroundPicker(backdrop, wallpaper, upload, selectWallpaper)
+                        }
+                        PageSection(Section.Playground, "Lens playground", "Drag the lens around and tune the refraction live. Every glass panel on the page follows along.", sectionOffsets) {
+                            LensPlayground(backdrop)
+                        }
+                        Footer()
                     }
-                    PageSection(Section.Magnifier, "Glass text magnifier", "Click into the text and drag to move the cursor or select. A liquid loupe follows the pointer.", sectionOffsets) {
-                        MagnifierDemo(backdrop)
-                    }
-                    PageSection(Section.Background, "Pick a backdrop", "Glass reads its surroundings. Swap the wallpaper or drop in your own image and watch every surface adapt.", sectionOffsets) {
-                        BackgroundPicker(backdrop, wallpaper, upload, selectWallpaper)
-                    }
-                    PageSection(Section.Playground, "Lens playground", "Drag the lens around and tune the refraction live.", sectionOffsets) {
-                        LensPlayground(backdrop)
-                    }
-                    Footer()
                 }
             }
-        }
 
-        NavigationBar(pageLayer, activeTab, onSelectTab = selectTab, modifier = Modifier.align(Alignment.TopCenter))
+            NavigationBar(pageLayer, activeTab, onSelectTab = selectTab, modifier = Modifier.align(Alignment.TopCenter))
+        }
     }
 }
 
@@ -211,11 +213,11 @@ private fun NavigationBar(
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberWebPalette()
-    val density = LocalDensity.current
     val uriHandler = LocalUriHandler.current
     var menuOpen by remember { mutableStateOf(false) }
     var menuAnchor by remember { mutableStateOf(Rect.Zero) }
     val barLayer = rememberPrismalGlassLayer()
+    val sceneEffects = sceneGlassEffects()
 
     CompositionLocalProvider(LocalPrismalParentGlassLayer provides barLayer) {
         Box(
@@ -227,7 +229,7 @@ private fun NavigationBar(
                 .drawPrismalGlass(
                     backdrop = backdrop,
                     shape = { PrismalCapsule() },
-                    effects = prismalGlassEffects(density),
+                    effects = sceneEffects,
                     nestedGlassSource = barLayer
                 )
         ) {
@@ -278,7 +280,8 @@ private fun NavigationBar(
         onDismissRequest = { menuOpen = false },
         anchorBounds = menuAnchor,
         backdrop = backdrop,
-        width = 240.dp
+        width = 240.dp,
+        effects = sceneEffects
     ) {
         PrismalGlassMenuItem("Pipeline: ${PrismalGlass.pipeline}", onClick = { menuOpen = false }, enabled = false)
         PrismalGlassMenuDivider()
@@ -361,7 +364,6 @@ internal fun GlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val palette = rememberWebPalette()
-    val density = LocalDensity.current
     val cardLayer = rememberPrismalGlassLayer()
     CompositionLocalProvider(LocalPrismalParentGlassLayer provides cardLayer) {
         Column(
@@ -369,7 +371,7 @@ internal fun GlassCard(
                 .drawPrismalGlass(
                     backdrop = backdrop,
                     shape = { PrismalRoundedRectangle(28.dp) },
-                    effects = prismalGlassEffects(density),
+                    effects = sceneGlassEffects(),
                     nestedGlassSource = cardLayer
                 )
                 .padding(24.dp)
@@ -394,6 +396,7 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
     var mode by remember { mutableIntStateOf(1) }
     var ruler by remember { mutableIntStateOf(25) }
     var clicks by remember { mutableIntStateOf(0) }
+    val sceneEffects = sceneGlassEffects()
     val labelStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -441,7 +444,7 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
             }
             GlassCard(backdrop, "Stepper", card) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    PrismalGlassStepper(value = stepper, onValueChange = { stepper = it }, backdrop = backdrop, valueRange = 0..10)
+                    PrismalGlassStepper(value = stepper, onValueChange = { stepper = it }, backdrop = backdrop, valueRange = 0..10, effects = { sceneEffects() })
                     Text("$stepper", color = palette.text, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -525,11 +528,7 @@ private fun MagnifierDemo(backdrop: PrismalBackdrop) {
 private fun LensPlayground(backdrop: PrismalBackdrop) {
     val palette = rememberWebPalette()
     val density = LocalDensity.current
-    var blur by remember { mutableFloatStateOf(4f) }
-    var refractionHeight by remember { mutableFloatStateOf(24f) }
-    var refractionAmount by remember { mutableFloatStateOf(40f) }
-    var chromaticAberration by remember { mutableFloatStateOf(0.4f) }
-    var cornerRadius by remember { mutableFloatStateOf(48f) }
+    val settings = LocalLensSettings.current
     var lensOffset by remember { mutableStateOf(Offset(60f, 60f)) }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -559,14 +558,14 @@ private fun LensPlayground(backdrop: PrismalBackdrop) {
                             }
                             .drawPrismalGlass(
                                 backdrop = backdrop,
-                                shape = { PrismalRoundedRectangle(cornerRadius.dp) },
+                                shape = { PrismalRoundedRectangle(settings.cornerRadius.dp) },
                                 effects = {
-                                    prismalBlur(blur.dp.toPx())
+                                    prismalBlur(settings.blur.dp.toPx())
                                     prismalLens(
-                                        refractionHeight = refractionHeight.dp.toPx(),
-                                        refractionAmount = refractionAmount.dp.toPx(),
+                                        refractionHeight = settings.refractionHeight.dp.toPx(),
+                                        refractionAmount = settings.refractionAmount.dp.toPx(),
                                         depthEffect = true,
-                                        chromaticAberration = chromaticAberration
+                                        chromaticAberration = settings.chromaticAberration
                                     )
                                 }
                             ),
@@ -578,11 +577,11 @@ private fun LensPlayground(backdrop: PrismalBackdrop) {
             },
             {
                 GlassCard(backdrop, "Lens", Modifier.width(controlsWidth)) {
-                    SliderRow("Blur", "${blur.roundToInt()} pt", blur, 0f..24f, { blur = it }, backdrop, palette)
-                    SliderRow("Refraction height", "${refractionHeight.roundToInt()} pt", refractionHeight, 0f..60f, { refractionHeight = it }, backdrop, palette)
-                    SliderRow("Refraction amount", "${refractionAmount.roundToInt()} pt", refractionAmount, 0f..80f, { refractionAmount = it }, backdrop, palette)
-                    SliderRow("Chromatic aberration", "${(chromaticAberration * 100).roundToInt()}%", chromaticAberration, 0f..1f, { chromaticAberration = it }, backdrop, palette)
-                    SliderRow("Corner radius", "${cornerRadius.roundToInt()} pt", cornerRadius, 8f..100f, { cornerRadius = it }, backdrop, palette)
+                    SliderRow("Blur", "${settings.blur.roundToInt()} pt", settings.blur, 0f..24f, { settings.blur = it }, backdrop, palette)
+                    SliderRow("Refraction height", "${settings.refractionHeight.roundToInt()} pt", settings.refractionHeight, 0f..60f, { settings.refractionHeight = it }, backdrop, palette)
+                    SliderRow("Refraction amount", "${settings.refractionAmount.roundToInt()} pt", settings.refractionAmount, 0f..80f, { settings.refractionAmount = it }, backdrop, palette)
+                    SliderRow("Chromatic aberration", "${(settings.chromaticAberration * 100).roundToInt()}%", settings.chromaticAberration, 0f..1f, { settings.chromaticAberration = it }, backdrop, palette)
+                    SliderRow("Corner radius", "${settings.cornerRadius.roundToInt()} pt", settings.cornerRadius, 8f..100f, { settings.cornerRadius = it }, backdrop, palette)
                 }
             }
         )
