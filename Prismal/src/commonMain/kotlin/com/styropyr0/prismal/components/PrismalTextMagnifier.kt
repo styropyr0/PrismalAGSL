@@ -258,5 +258,4 @@ private fun PrismalGlassEffectProvider.dropletMagnify(bulge: Float) {
     effect(PrismalShaderEffect(shader, "content"))
 }
 
-/** Minimum gap kept between the loupe and the window edges. */
 private val ScreenMargin = 8.dp

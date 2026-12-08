@@ -42,19 +42,8 @@ fun isRenderEffectSupported(): Boolean =
 fun isAGSLShaderSupported(): Boolean =
     platformPipeline >= PrismalGlassPipeline.Liquid && allowsPipeline(PrismalGlassPipeline.Liquid)
 
-/**
- * Whether the platform can clip a layer to an arbitrary path outline natively (Android API 33+).
- *
- * Below that, Compose falls back to `canvas.clipPath` for path outlines, which is slower and not
- * antialiased. Depends on the real platform, so it ignores [PrismalGlass.pipelineOverride].
- */
 internal expect fun canClipToPathOutline(): Boolean
 
-/**
- * Whether glass surfaces must re-record when a [com.styropyr0.prismal.sources.PrismalGlassLayer]
- * they sample is re-recorded, because the renderer may otherwise keep showing a stale copy.
- * Depends on the real renderer, so it ignores [PrismalGlass.pipelineOverride].
- */
 internal expect fun needsGlassLayerRefresh(): Boolean
 
 /** Platform capability checks and pipeline selection for the Prismal glass stack. */

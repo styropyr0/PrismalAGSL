@@ -13,20 +13,6 @@ import java.lang.reflect.Proxy
 import java.util.Collections
 import java.util.WeakHashMap
 
-/**
- * Bridge to the platform magnifier that Compose text fields show while a cursor / selection
- * handle is dragged (API 28+).
- *
- * Compose exposes no public API for it, so this relies on two internals, both looked up
- * defensively so any change in Compose degrades to "system magnifier stays" rather than a crash:
- *
- * 1. While a handle is dragged, the text field's magnifier node publishes its source position via
- *    the `MagnifierPositionInRoot` semantics property (found by key name).
- * 2. That property's value is a lambda capturing the `MagnifierNode`; swapping the node's
- *    `platformMagnifierFactory` for a no-op one stops the framework magnifier from appearing.
- *
- * Release builds keep those names through the library's consumer ProGuard rules.
- */
 
 @Keep
 internal object PrismalPlatformMagnifierBridge {
@@ -36,10 +22,6 @@ internal object PrismalPlatformMagnifierBridge {
     private val silencedNodes: MutableSet<Any> = Collections.newSetFromMap(WeakHashMap())
     private var loggedFailure = false
 
-    /**
-     * Finds the magnifier source of the text field whose bounds overlap [boundsInRoot].
-     * When [silenceSystemMagnifier] is true, also disables the framework magnifier for it.
-     */
     fun find(view: View, boundsInRoot: Rect, silenceSystemMagnifier: Boolean): PrismalMagnifierSource? {
         return try {
             val root = (view as? RootForTest)?.semanticsOwner?.unmergedRootSemanticsNode ?: return null

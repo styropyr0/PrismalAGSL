@@ -51,15 +51,9 @@ import com.styropyr0.prismal.shapes.PrismalCapsule
 import com.styropyr0.prismal.sources.PrismalGlassLayer
 import kotlin.math.roundToInt
 
-/** Which axes a widget may be dragged along on the stage. */
 private enum class DragAxes {
-    /** Free 2D drag. */
     Both,
 
-    /**
-     * Vertical only: these widgets already own a horizontal gesture
-     * (scrub, swipe, drag-thumb), so horizontal movement belongs to them.
-     */
     VerticalOnly
 }
 
@@ -156,10 +150,6 @@ fun PlayTabContent(
     }
 }
 
-/**
- * Centers [content] on the stage and lets the user drag it, clamped to the stage bounds.
- * With [DragAxes.VerticalOnly] horizontal drags are left to the widget itself.
- */
 @Composable
 private fun DraggableStageItem(
     axes: DragAxes,
@@ -490,10 +480,6 @@ private fun PlayWidgetContent(
     }
 }
 
-/**
- * Standalone refracting glass droplet. Square sizes give a circle, wide sizes a pill.
- * The refraction values control how strongly the backdrop bends at the rim.
- */
 @Composable
 private fun GlassDroplet(
     backdrop: PrismalBackdrop,

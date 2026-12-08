@@ -82,7 +82,6 @@ private fun rememberBatteryInfo(): BatteryInfo {
     return info
 }
 
-/** Latest values of [sensorType], or `null` when the device has no such sensor. */
 @Composable
 private fun rememberSensorValues(sensorType: Int): FloatArray? {
     val context = LocalContext.current

@@ -64,12 +64,6 @@ class PrismalGlassLayer internal constructor(
 
     private var inverseLayerScope: PrismalLayerTransformScope? = null
 
-    /**
-     * Signals glass surfaces sampling this layer that its content was re-recorded.
-     *
-     * Below API 33 the renderer can keep showing a stale copy of this layer inside a glass
-     * surface's cached layer, so samplers re-record themselves when this changes.
-     */
     internal fun notifyContentRecorded() {
         if (!needsGlassLayerRefresh()) return
         Snapshot.withoutReadObservation { contentVersion++ }
@@ -96,7 +90,6 @@ class PrismalGlassLayer internal constructor(
                     try {
                         layerCoordinates.localPositionOf(coordinates)
                     } catch (_: Exception) {
-                        // TODO: outer transformations lead to wrong position calculation
                         coordinates.positionInWindow() - layerCoordinates.positionInWindow()
                     }
                 translate(-offset.x, -offset.y)

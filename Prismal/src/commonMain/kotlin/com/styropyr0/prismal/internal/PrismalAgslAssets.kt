@@ -16,7 +16,6 @@
 
 package com.styropyr0.prismal.internal
 
-/** Assembles runtime shader sources bundled from `src/commonMain/agsl` at build time. */
 internal object PrismalAgslAssets {
 
     private val cache = mutableMapOf<String, String>()

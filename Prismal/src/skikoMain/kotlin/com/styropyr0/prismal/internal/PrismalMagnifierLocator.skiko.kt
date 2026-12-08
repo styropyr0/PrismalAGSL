@@ -15,11 +15,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 
-/**
- * Skia platforms have no text magnifier to hook into, so the loupe follows the pointer while it
- * drags in the host (moving the cursor or extending a selection), held within the host's bounds.
- * Events are only observed, never consumed, so the text field keeps handling them.
- */
 private class PointerMagnifierLocator : PrismalMagnifierLocator {
     private var dragPositionInRoot by mutableStateOf(Offset.Unspecified)
     private var coordinates: LayoutCoordinates? = null

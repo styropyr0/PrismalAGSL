@@ -15,13 +15,8 @@ internal class PrismalMagnifierSource(private val position: () -> Offset) {
 }
 
 internal interface PrismalMagnifierLocator {
-    /** Attached to the magnifier host, for platforms that track the drag position themselves. */
     val inputModifier: Modifier get() = Modifier
 
-    /**
-     * Finds the magnifier source of the text field whose bounds overlap [boundsInRoot].
-     * When [silenceSystemMagnifier] is true, also disables the platform magnifier for it.
-     */
     fun find(boundsInRoot: Rect, silenceSystemMagnifier: Boolean): PrismalMagnifierSource?
 }
 

@@ -23,11 +23,6 @@ private class LoupePositionProvider(private val topLeft: IntOffset) : PopupPosit
     ): IntOffset = anchorBounds.topLeft + topLeft
 }
 
-/**
- * Skia platforms share one coordinate space between the window and its popups, so the loupe is
- * drawn in a non-focusable popup sized to the loupe. That keeps it above every ancestor clip (glass
- * cards clip their content to their shape) while the text field keeps receiving the drag.
- */
 @Composable
 internal actual fun BoxScope.PrismalLoupeContainer(
     topLeft: IntOffset,

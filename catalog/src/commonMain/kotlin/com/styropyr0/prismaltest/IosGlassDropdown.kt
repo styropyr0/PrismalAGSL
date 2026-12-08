@@ -56,10 +56,8 @@ private val DropdownMenuMaxWidth = 280.dp
 private val DropdownDropletSize = 30.dp
 private const val DropdownRowHeightDp = 44
 
-/** Bias width/height toward a square while morph is low so the seed stays circular. */
 private fun dropdownSquareBias(morph: Float): Float = (1f - morph).coerceIn(0f, 1f).let { it * it }
 
-/** Opacity for the whole popup: invisible at the droplet, fully visible once expanded. */
 private fun dropdownPopupAlpha(morph: Float, closing: Boolean): Float =
     if (closing) {
         ((morph - 0.2f) / 0.8f).coerceIn(0f, 1f)

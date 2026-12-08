@@ -42,12 +42,6 @@ internal class PrismalShapeLayout(val shapeBlock: () -> Shape) {
     }
 }
 
-/**
- * Below API 33 a path outline (continuous-curvature corners) can't be clipped natively, so
- * Compose clips with a non-antialiased `clipPath` on every draw. Swap it for the equivalent
- * circular rounded rectangle there, which uses the fast, antialiased outline clip. The
- * difference between the two corner curves is barely visible.
- */
 private fun Outline.withFastClipFallback(
     shape: Shape,
     size: Size,

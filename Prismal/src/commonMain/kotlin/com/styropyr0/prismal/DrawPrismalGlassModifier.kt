@@ -477,5 +477,4 @@ private class DrawPrismalGlassNode(
     }
 }
 
-/** Backdrop resolution used for blurred glass on the Standard tier (API 31–32). */
 private const val DownsampledBackdropScale = 0.5f
