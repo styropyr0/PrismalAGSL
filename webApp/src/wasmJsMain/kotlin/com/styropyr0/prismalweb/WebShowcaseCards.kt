@@ -172,7 +172,7 @@ internal fun MenuCard(backdrop: PrismalBackdrop, modifier: Modifier) {
         Spacer(Modifier.height(16.dp))
         Text("A glass dropdown anchored to its button.", color = palette.secondary, fontSize = 15.sp)
     }
-    PrismalGlassMenu(expanded = open, onDismissRequest = { open = false }, anchorBounds = anchor, backdrop = backdrop, width = 220.dp, effects = sceneGlassEffects()) {
+    PrismalGlassMenu(expanded = open, onDismissRequest = { open = false }, anchorBounds = anchor, backdrop = backdrop, width = 220.dp, effects = sceneGlassEffects(), specular = sceneSpecular()) {
         options.forEachIndexed { index, option ->
             PrismalGlassMenuItem(option, onClick = { selected = index; open = false }, selected = index == selected)
         }
@@ -230,7 +230,7 @@ internal fun SearchFieldCard(backdrop: PrismalBackdrop, modifier: Modifier) {
             Modifier
                 .fillMaxWidth()
                 .height(48.dp)
-                .drawPrismalGlass(backdrop = backdrop, shape = { PrismalCapsule() }, effects = sceneEffects)
+                .drawPrismalGlass(backdrop = backdrop, shape = { PrismalCapsule() }, effects = sceneEffects, specular = sceneSpecular(), depthShadow = sceneDepthShadow())
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -319,7 +319,7 @@ internal fun BackgroundPicker(
                         if (choice != WallpaperChoice.Custom || upload.hasCustomImage) {
                             Wallpaper(choice, upload, Modifier.fillMaxSize())
                         } else {
-                            Box(Modifier.fillMaxSize().drawPrismalGlass(backdrop = backdrop, shape = { PrismalRoundedRectangle(18.dp) }, effects = sceneGlassEffects()))
+                            Box(Modifier.fillMaxSize().drawPrismalGlass(backdrop = backdrop, shape = { PrismalRoundedRectangle(18.dp) }, effects = sceneGlassEffects(), specular = sceneSpecular(), depthShadow = sceneDepthShadow()))
                             Icon(Icons.Filled.Add, contentDescription = "Upload image", tint = palette.text, modifier = Modifier.size(32.dp))
                         }
                     }

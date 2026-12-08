@@ -73,8 +73,6 @@ import com.styropyr0.prismal.components.PrismalSegmentedControl
 import com.styropyr0.prismal.components.PrismalTextMagnifierHost
 import com.styropyr0.prismal.components.prismalMenuAnchor
 import com.styropyr0.prismal.drawPrismalGlass
-import com.styropyr0.prismal.effects.prismalBlur
-import com.styropyr0.prismal.effects.prismalLens
 import com.styropyr0.prismal.shapes.PrismalCapsule
 import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
 import com.styropyr0.prismal.sources.prismalGlassLayer
@@ -230,6 +228,8 @@ private fun NavigationBar(
                     backdrop = backdrop,
                     shape = { PrismalCapsule() },
                     effects = sceneEffects,
+                    specular = sceneSpecular(),
+                    depthShadow = sceneDepthShadow(),
                     nestedGlassSource = barLayer
                 )
         ) {
@@ -281,7 +281,8 @@ private fun NavigationBar(
         anchorBounds = menuAnchor,
         backdrop = backdrop,
         width = 240.dp,
-        effects = sceneEffects
+        effects = sceneEffects,
+        specular = sceneSpecular()
     ) {
         PrismalGlassMenuItem("Pipeline: ${PrismalGlass.pipeline}", onClick = { menuOpen = false }, enabled = false)
         PrismalGlassMenuDivider()
@@ -372,6 +373,8 @@ internal fun GlassCard(
                     backdrop = backdrop,
                     shape = { PrismalRoundedRectangle(28.dp) },
                     effects = sceneGlassEffects(),
+                    specular = sceneSpecular(),
+                    depthShadow = sceneDepthShadow(),
                     nestedGlassSource = cardLayer
                 )
                 .padding(24.dp)
@@ -444,7 +447,7 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
             }
             GlassCard(backdrop, "Stepper", card) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    PrismalGlassStepper(value = stepper, onValueChange = { stepper = it }, backdrop = backdrop, valueRange = 0..10, effects = { sceneEffects() })
+                    PrismalGlassStepper(value = stepper, onValueChange = { stepper = it }, backdrop = backdrop, valueRange = 0..10, effects = { sceneEffects() }, specular = sceneSpecular())
                     Text("$stepper", color = palette.text, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -524,68 +527,88 @@ private fun MagnifierDemo(backdrop: PrismalBackdrop) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LensPlayground(backdrop: PrismalBackdrop) {
     val palette = rememberWebPalette()
     val density = LocalDensity.current
     val settings = LocalLensSettings.current
     var lensOffset by remember { mutableStateOf(Offset(60f, 60f)) }
+    val stageHeight = 440.dp
+    val lensWidth = 300.dp
+    val lensHeight = 200.dp
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = maxWidth > 820.dp
-        val controlsWidth = if (wide) 360.dp else maxWidth
-        val stageWidth = if (wide) maxWidth - controlsWidth - GridGap else maxWidth
-        val layout: @Composable (@Composable () -> Unit, @Composable () -> Unit) -> Unit = { a, b ->
-            if (wide) Row(horizontalArrangement = Arrangement.spacedBy(GridGap)) { a(); b() }
-            else Column(verticalArrangement = Arrangement.spacedBy(GridGap)) { a(); b() }
-        }
-        layout(
-            {
-                Box(Modifier.width(stageWidth).height(440.dp)) {
-                    val lensWidth = 300.dp
-                    val lensHeight = 200.dp
-                    Box(
-                        Modifier
-                            .offset { IntOffset(lensOffset.x.roundToInt(), lensOffset.y.roundToInt()) }
-                            .size(lensWidth, lensHeight)
-                            .pointerDrag { drag ->
-                                val maxX = with(density) { (stageWidth - lensWidth).toPx() }
-                                val maxY = with(density) { (440.dp - lensHeight).toPx() }
-                                lensOffset = Offset(
-                                    (lensOffset.x + drag.x).coerceIn(0f, maxX.coerceAtLeast(0f)),
-                                    (lensOffset.y + drag.y).coerceIn(0f, maxY.coerceAtLeast(0f))
-                                )
-                            }
-                            .drawPrismalGlass(
-                                backdrop = backdrop,
-                                shape = { PrismalRoundedRectangle(settings.cornerRadius.dp) },
-                                effects = {
-                                    prismalBlur(settings.blur.dp.toPx())
-                                    prismalLens(
-                                        refractionHeight = settings.refractionHeight.dp.toPx(),
-                                        refractionAmount = settings.refractionAmount.dp.toPx(),
-                                        depthEffect = true,
-                                        chromaticAberration = settings.chromaticAberration
-                                    )
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("Drag me", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    }
+        val stageWidth = maxWidth
+        val columns = (maxWidth / 340.dp).toInt().coerceIn(1, 3)
+        val cardWidth = (maxWidth - GridGap * (columns - 1)) / columns
+        Column(verticalArrangement = Arrangement.spacedBy(GridGap)) {
+            Box(Modifier.fillMaxWidth().height(stageHeight)) {
+                Box(
+                    Modifier
+                        .offset { IntOffset(lensOffset.x.roundToInt(), lensOffset.y.roundToInt()) }
+                        .size(lensWidth, lensHeight)
+                        .pointerDrag { drag ->
+                            val maxX = with(density) { (stageWidth - lensWidth).toPx() }
+                            val maxY = with(density) { (stageHeight - lensHeight).toPx() }
+                            lensOffset = Offset(
+                                (lensOffset.x + drag.x).coerceIn(0f, maxX.coerceAtLeast(0f)),
+                                (lensOffset.y + drag.y).coerceIn(0f, maxY.coerceAtLeast(0f))
+                            )
+                        }
+                        .drawPrismalGlass(
+                            backdrop = backdrop,
+                            shape = { PrismalRoundedRectangle(settings.cornerRadius.dp) },
+                            effects = sceneGlassEffects(),
+                            specular = sceneSpecular(),
+                            depthShadow = sceneDepthShadow()
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Drag me", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 }
-            },
-            {
-                GlassCard(backdrop, "Lens", Modifier.width(controlsWidth)) {
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(GridGap),
+                verticalArrangement = Arrangement.spacedBy(GridGap),
+                maxItemsInEachRow = columns
+            ) {
+                GlassCard(backdrop, "Refraction", Modifier.width(cardWidth)) {
                     SliderRow("Blur", "${settings.blur.roundToInt()} pt", settings.blur, 0f..24f, { settings.blur = it }, backdrop, palette)
                     SliderRow("Refraction height", "${settings.refractionHeight.roundToInt()} pt", settings.refractionHeight, 0f..60f, { settings.refractionHeight = it }, backdrop, palette)
                     SliderRow("Refraction amount", "${settings.refractionAmount.roundToInt()} pt", settings.refractionAmount, 0f..80f, { settings.refractionAmount = it }, backdrop, palette)
                     SliderRow("Chromatic aberration", "${(settings.chromaticAberration * 100).roundToInt()}%", settings.chromaticAberration, 0f..1f, { settings.chromaticAberration = it }, backdrop, palette)
-                    SliderRow("Corner radius", "${settings.cornerRadius.roundToInt()} pt", settings.cornerRadius, 8f..100f, { settings.cornerRadius = it }, backdrop, palette)
+                    ToggleRow("Depth effect", settings.depthEffect, { settings.depthEffect = it }, backdrop, palette)
+                }
+                GlassCard(backdrop, "Color", Modifier.width(cardWidth)) {
+                    SliderRow("Saturation", "${(settings.saturation * 100).roundToInt()}%", settings.saturation, 0f..3f, { settings.saturation = it }, backdrop, palette)
+                    SliderRow("Brightness", signedPercent(settings.brightness), settings.brightness, -0.4f..0.4f, { settings.brightness = it }, backdrop, palette)
+                    SliderRow("Contrast", "${(settings.contrast * 100).roundToInt()}%", settings.contrast, 0.5f..1.5f, { settings.contrast = it }, backdrop, palette)
+                }
+                GlassCard(backdrop, "Edge and shape", Modifier.width(cardWidth)) {
+                    PrismalSegmentedControl(
+                        labels = EdgeStyle.entries.map { it.label },
+                        selectedIndex = settings.edgeStyle.ordinal,
+                        onSelected = { settings.edgeStyle = EdgeStyle.entries[it] },
+                        backdrop = backdrop,
+                        textColor = palette.text,
+                        modifier = Modifier.padding(bottom = 14.dp)
+                    )
+                    SliderRow("Edge width", "${settings.edgeWidth.formatFixed(1)} pt", settings.edgeWidth, 0f..3f, { settings.edgeWidth = it }, backdrop, palette)
+                    SliderRow("Shadow", "${(settings.shadow * 100).roundToInt()}%", settings.shadow, 0f..1f, { settings.shadow = it }, backdrop, palette)
+                    SliderRow("Lens corner radius", "${settings.cornerRadius.roundToInt()} pt", settings.cornerRadius, 8f..100f, { settings.cornerRadius = it }, backdrop, palette)
+                    PrismalGlassButton(onClick = settings::reset, backdrop = backdrop) {
+                        Text("Reset", color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
+                    }
                 }
             }
-        )
+        }
     }
+}
+
+private fun signedPercent(value: Float): String {
+    val percent = (value * 100).roundToInt()
+    return if (percent > 0) "+$percent%" else "$percent%"
 }
 
 @Composable
