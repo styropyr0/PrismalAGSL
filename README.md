@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="Prismal AGSL" width="220">
+</p>
+
 # Prismal - Liquid Glass for Compose Multiplatform
 
 **High Performance Liquid glass for Jetpack Compose and Compose Multiplatform** : backdrop sampling, blur, edge refraction, specular highlights, and interactive glass controls on Android, iOS, desktop (JVM) and web (Wasm / JS), with automatic degradation on older Android versions.
