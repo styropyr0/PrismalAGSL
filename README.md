@@ -6,7 +6,7 @@
 
 **High Performance Liquid glass for Jetpack Compose and Compose Multiplatform** : backdrop sampling, blur, edge refraction, specular highlights, and interactive glass controls on Android, iOS, desktop (JVM) and web (Wasm / JS), with automatic degradation on older Android versions.
 
-**[Live web demo](https://styropyr0.github.io/PrismalAGSL/)** · [Download Android demo app](https://pub-3b102de89d7542a8bfd005af12dd955c.r2.dev/PrismalAGSL%20Demo%20v1.0.7.apk)
+**[Live web demo](https://styropyr0.github.io/PrismalAGSL/)** · [Download Android demo app](https://pub-3b102de89d7542a8bfd005af12dd955c.r2.dev/Prismal%20AGSL%20Demo%20v1.0.8.apk)
 
 [![JitPack](https://jitpack.io/v/styropyr0/PrismalAGSL.svg)](https://jitpack.io/#styropyr0/PrismalAGSL)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
