@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -158,13 +159,14 @@ fun PrismalGlassSlider(
                 }
             )
         }
+        val currentValue by rememberUpdatedState(value)
         var motionFrame by remember { mutableIntStateOf(0) }
         LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { dampedDragAnimation.animationSnapshot() }
                 .collect { motionFrame++ }
         }
         LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { value() }
+            snapshotFlow { currentValue() }
                 .collectLatest { current ->
                     lastReportedValue = current
                     lastHapticStep = hapticStep(current, valueRange.start, valueRange.endInclusive, HapticSteps)

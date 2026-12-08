@@ -204,8 +204,9 @@ fun PrismalRangeSlider(
             thumbMotion(RangeThumbEnd)
         }
 
+        val currentValue by rememberUpdatedState(value)
         LaunchedEffect(startMotion, endMotion) {
-            snapshotFlow { value() }
+            snapshotFlow { currentValue() }
                 .collectLatest { current ->
                     if (draggingThumb != -1) return@collectLatest
                     val newStart = current.start.coerceIn(valueRange)
