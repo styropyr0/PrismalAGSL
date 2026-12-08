@@ -15,8 +15,8 @@ android {
         applicationId = "com.styropyr0.prismaltest"
         minSdk = 25
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.7"
+        versionCode = 6
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,7 +41,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":Prismal"))
+    implementation(project(":catalog"))
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     implementation(libs.androidx.activity.compose)
@@ -57,7 +57,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.coil.compose)
     implementation(libs.material)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

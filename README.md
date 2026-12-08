@@ -1,18 +1,37 @@
-# Prismal - Liquid Glass for Android (Jetpack)
+# Prismal - Liquid Glass for Compose Multiplatform
 
-**High Performance Liquid glass for Jetpack Compose** : backdrop sampling, blur, edge refraction, specular highlights, and interactive glass controls with automatic degradation on older Android versions.
+**High Performance Liquid glass for Jetpack Compose and Compose Multiplatform** : backdrop sampling, blur, edge refraction, specular highlights, and interactive glass controls on Android, iOS, desktop (JVM) and web (Wasm / JS), with automatic degradation on older Android versions.
 
-[Download Demo App](https://pub-3b102de89d7542a8bfd005af12dd955c.r2.dev/PrismalAGSL%20Demo%20v1.0.7.apk)
+**[Live web demo](https://styropyr0.github.io/PrismalAGSL/)** · [Download Android demo app](https://pub-3b102de89d7542a8bfd005af12dd955c.r2.dev/PrismalAGSL%20Demo%20v1.0.7.apk)
 
 [![JitPack](https://jitpack.io/v/styropyr0/PrismalAGSL.svg)](https://jitpack.io/#styropyr0/PrismalAGSL)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![minSdk 25](https://img.shields.io/badge/minSdk-25-blue)](https://developer.android.com/about/versions/nougat)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.06.01-brightgreen)](https://developer.android.com/jetpack/compose)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.11-blueviolet)](https://www.jetbrains.com/compose-multiplatform/)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Desktop%20%7C%20Web-lightgrey)
 
-Prismal brings an iOS-style liquid glass look to Android Compose apps. Glass surfaces sample live content behind them, refract it at the edges, and respond to touch with spring physics and press ripples. On devices that cannot run AGSL shaders or `RenderEffect`, the library falls back gracefully so you ship one API everywhere.
+Prismal brings an iOS-style liquid glass look to Compose apps on Android, iOS, desktop and the web. Glass surfaces sample live content behind them, refract it at the edges, and respond to touch with spring physics and press ripples. Shaders run as AGSL on Android and as SkSL through Skia everywhere else, from the same sources. On Android devices that cannot run AGSL shaders or `RenderEffect`, the library falls back gracefully so you ship one API everywhere.
 
 > **Successor to [Prismal (OpenGL ES)](https://github.com/styropyr0/Prismal)**  
 > The original [styropyr0/Prismal](https://github.com/styropyr0/Prismal) library is still available. It targets the View system and renders glass effects with **OpenGL ES**. This repo (**PrismalAGSL**) is the Compose reimplementation: same visual language and component ideas, rebuilt on **AGSL**, `RenderEffect`, and Compose-first APIs. Use the original if you need OpenGL ES on Views; use this library for Jetpack Compose.
+
+## Demo apps
+
+**Try it in your browser: [styropyr0.github.io/PrismalAGSL](https://styropyr0.github.io/PrismalAGSL/)**. The web demo is built with Kotlin/Wasm from this repository and deployed to GitHub Pages on every push to `master`.
+
+| Module | What it is |
+|--------|------------|
+| `webApp` | Showcase site: a scroll-synced glass tab bar, a grid of live components, the text magnifier, a background picker (built-in wallpapers or your own image) and a lens playground |
+| `app` | Android component catalog, with its UI shared through the `catalog` module |
+
+Android Studio picks up the shared **Android app** and **Web app** run configurations from `.run/`. From the command line:
+
+```bash
+./gradlew :app:installDebug                       # Android
+./gradlew :webApp:wasmJsBrowserDevelopmentRun     # browser, serves http://localhost:8080
+./gradlew :webApp:wasmJsBrowserDistribution       # static site in webApp/build/dist/wasmJs/productionExecutable
+```
 
 ## Screenshots
 
@@ -74,15 +93,17 @@ Both libraries share the same Prismal glass aesthetic (blur, refraction, interac
 ## Features
 
 - **Backdrop-driven glass** — sample wallpaper, scrollable content, or other composables through frosted panels
-- **Three automatic pipeline tiers** — Legacy frost (API 25–30), `RenderEffect` blur (API 31–32), full AGSL liquid glass (API 33+)
+- **Compose Multiplatform** — one `commonMain` API for Android, iOS, desktop (JVM) and web (Wasm / JS)
+- **Three automatic pipeline tiers** — Legacy frost (API 25–30), `RenderEffect` blur (API 31–32), full AGSL liquid glass (API 33+); iOS, desktop and web always run full liquid glass
 - **Edge lens refraction** — rounded-rectangle SDF shaders with optional chromatic aberration
 - **Specular, depth shadow, and depth inset** — decorative layers on top of the refracted backdrop
 - **Ready-made components** — buttons, toggles, sliders, progress bars, gradient panels, horizontal selector, ruler selector, and an iOS-style bottom tab bar with a draggable selection droplet
+- **Nested glass** — controls inside a glass panel sample the panel's own glass, so a thumb or droplet refracts the frosted surface it sits on rather than the raw wallpaper
 - **Custom glass builder** — `drawPrismalGlass`, `PrismalLiquidGlass`, and composable effect helpers
 - **Adaptive luminance** — optional brightness sampling to tune blur and foreground contrast against the backdrop
 - **Press interactions** — ripple, scale, and spring motion shared across components
 - **Built-in haptics** — ticks on selection, toggle, slider steps and clicks, with API-level fallbacks and a single switch to turn them off
-- **Glass text magnifier** — iOS-style liquid loupe replaces Android's magnifier while dragging a text cursor or selection
+- **Glass text magnifier** — iOS-style liquid loupe replaces Android's magnifier while dragging a text cursor or selection; on iOS, desktop and web it follows the pointer while it drags a selection or the cursor
 - **Pipeline override** — force a lower tier on a capable device to preview how glass degrades on older Android versions
 
 ---
@@ -96,6 +117,7 @@ Prismal selects a pipeline at runtime. You normally **do not** branch on this in
 | **Legacy** | 25–30 | Sampled backdrop + frosted surface overlay (`legacyFrostStrength`) |
 | **Standard** | 31–32 | Backdrop blur and color filters via `RenderEffect` |
 | **Liquid** | 33+ | Full AGSL refraction, dispersion, gradient glass, custom runtime shaders |
+| **Liquid** | iOS, desktop, web | Same as above, rendered by Skia from the same shader sources |
 
 Query capabilities when needed:
 
@@ -120,7 +142,7 @@ key(PrismalGlass.pipeline) {
 }
 ```
 
-AGSL shader assets are loaded once at startup via AndroidX App Startup (`PrismalAgslInitializer`). No manual initialization is required.
+Shader sources live in `Prismal/src/commonMain/agsl` and are compiled into the library at build time, so no initialization is required on any platform.
 
 ---
 
@@ -128,12 +150,13 @@ AGSL shader assets are loaded once at startup via AndroidX App Startup (`Prismal
 
 | | |
 |---|---|
+| **Platforms** | Android, iOS (arm64, simulator arm64), desktop JVM, Wasm / JS browser |
 | **minSdk** | 25 (Android 7.0) |
 | **compileSdk** | 37+ recommended |
-| **UI toolkit** | Jetpack Compose (library uses Compose BOM) |
-| **Kotlin** | **2.2+** (Compose Compiler plugin required) |
+| **UI toolkit** | Jetpack Compose 1.11+ on Android, Compose Multiplatform 1.11+ elsewhere |
+| **Kotlin** | **2.4+** (Compose Compiler plugin required) |
 
-Prismal is compiled and released with **Kotlin 2.2.x**. Apps on an older Kotlin compiler cannot consume a library built with a newer one (Kotlin metadata is not forward-compatible that way). If you hit “incompatible Kotlin metadata” errors, upgrade the app’s Kotlin Gradle / Compose Compiler plugin to **2.2 or newer**.
+Prismal is compiled and released with **Kotlin 2.4.x**. Apps on an older Kotlin compiler cannot consume a library built with a newer one (Kotlin metadata is not forward-compatible that way). If you hit “incompatible Kotlin metadata” errors, upgrade the app’s Kotlin Gradle / Compose Compiler plugin to **2.4 or newer**.
 
 The library depends on Compose Foundation and UI. Your app module must enable the Compose compiler:
 
@@ -163,7 +186,7 @@ dependencyResolutionManagement {
 
 ### 2. Add the dependency
 
-Replace `TAG` with a [GitHub release tag](https://github.com/styropyr0/PrismalAGSL/releases) (for example `1.0.0`):
+Replace `TAG` with a [GitHub release tag](https://github.com/styropyr0/PrismalAGSL/releases) (for example `v1.1.0`):
 
 ```kotlin
 dependencies {
@@ -178,6 +201,20 @@ Artifact coordinates:
 | `groupId` | `com.github.styropyr0` |
 | `artifactId` | `Prismal` |
 | `repo` | `PrismalAGSL` |
+
+In a Kotlin Multiplatform module, add it to `commonMain` instead:
+
+```kotlin
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("com.github.styropyr0:PrismalAGSL:Prismal:TAG")
+        }
+    }
+}
+```
+
+JitPack builds on Linux, so it publishes the Android, desktop and web artifacts. iOS artifacts have to be built on a macOS host (for example `./gradlew :Prismal:publishToMavenLocal` on a Mac).
 
 ---
 
@@ -413,6 +450,45 @@ Modifier.drawPrismalGlass(
 )
 ```
 
+### Nested glass
+
+A glass panel can pass its rendered glass down to the controls inside it. Give the panel a layer through `nestedGlassSource` and provide the same layer as `LocalPrismalParentGlassLayer`. Toggles, sliders, range sliders, steppers, segmented controls, buttons, progress bars, selectors and the text magnifier then sample the panel instead of the screen backdrop:
+
+```kotlin
+val panelLayer = rememberPrismalGlassLayer()
+
+CompositionLocalProvider(LocalPrismalParentGlassLayer provides panelLayer) {
+    Column(
+        Modifier
+            .drawPrismalGlass(
+                backdrop = backdrop,
+                shape = { PrismalRoundedRectangle(28.dp) },
+                effects = prismalGlassEffects(density),
+                nestedGlassSource = panelLayer
+            )
+            .padding(24.dp)
+    ) {
+        PrismalGlassToggle(selected = { on }, onSelect = { on = it }, backdrop = backdrop)
+        PrismalGlassSlider(value = { level }, onValueChange = { level = it }, valueRange = 0f..1f, visibilityThreshold = 0.001f, backdrop = backdrop)
+    }
+}
+```
+
+To make a bar that floats over scrolling content (a top bar, for example) refract that content too, record the whole page, content included, into a layer and use it as the bar's backdrop:
+
+```kotlin
+val wallpaperLayer = rememberPrismalGlassLayer()
+val pageLayer = rememberPrismalGlassLayer()
+
+Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().prismalGlassLayer(pageLayer)) {
+        Image(wallpaper, null, Modifier.fillMaxSize().prismalGlassLayer(wallpaperLayer))
+        ScrollingContent(backdrop = wallpaperLayer)
+    }
+    TopBar(backdrop = pageLayer, modifier = Modifier.align(Alignment.TopCenter))
+}
+```
+
 ---
 
 ## Effects API
@@ -571,7 +647,7 @@ Interactive components perform haptic feedback on their own, so apps don't need 
 | `PrismalSegmentedControl`, `PrismalHorizontalSelector` | Tick when the selection changes |
 | `PrismalGlassBottomTabs` | Tick on tap and on each tab the droplet crosses |
 
-Newer constants (Android 14 `SEGMENT_TICK` and `TOGGLE_ON` / `TOGGLE_OFF`, Android 11 `CONFIRM`) are only used on versions that have them. Older devices fall back to `CLOCK_TICK` or `VIRTUAL_KEY`, and a device without haptic support simply does nothing.
+Newer constants (Android 14 `SEGMENT_TICK` and `TOGGLE_ON` / `TOGGLE_OFF`, Android 11 `CONFIRM`) are only used on versions that have them. Older devices fall back to `CLOCK_TICK` or `VIRTUAL_KEY`, and a device without haptic support simply does nothing. On iOS, desktop and web the same events go through Compose's `LocalHapticFeedback`.
 
 Every component has a `hapticFeedback: Boolean` parameter. Its default comes from `LocalPrismalHapticFeedback`, so one provider turns haptics off for everything below it:
 
@@ -891,11 +967,15 @@ PrismalTextMagnifierHost(backdrop = backdrop) {
 
 Use the `TextFieldState` overload of `BasicTextField`: inside a scaled or animated glass surface, the `String` overload can hide the cursor handle (ending the drag) when it reaches the field's edge.
 
-Notes: Compose has no public magnifier API, so this hooks into its internals defensively — if a Compose update changes them, the system magnifier simply keeps working. The library's consumer ProGuard rules keep it working in minified builds. Requires API 28+ (like the system magnifier). The loupe stays inside the window (it's nudged in from the edges, still magnifying the text under the finger), but it draws outside the host's bounds, so a clipping parent such as a list's edge can cut it off.
+Inside a glass panel that provides `LocalPrismalParentGlassLayer`, the loupe magnifies the panel's glass along with the text.
+
+**Android:** Compose has no public magnifier API, so this hooks into its internals defensively — if a Compose update changes them, the system magnifier simply keeps working. The library's consumer ProGuard rules keep it working in minified builds. Requires API 28+ (like the system magnifier). The loupe stays inside the window (it's nudged in from the edges, still magnifying the text under the finger), but it draws outside the host's bounds, so a clipping parent such as a list's edge can cut it off.
+
+**iOS, desktop and web:** there is no system magnifier to replace, so the loupe follows the pointer while it drags a cursor or selection in the host, and stays within the host's bounds. It is drawn in a non-focusable popup, so clipping parents such as rounded glass cards don't cut it off.
 
 ---
 
-## Demo app
+## Android demo app
 
 The `:app` module in this repository is a catalog playground (not published to JitPack). It demonstrates:
 
@@ -926,21 +1006,25 @@ Run locally:
 ## Project structure
 
 ```
-Prismal/
-├── components/          # Ready-made UI (buttons, tabs, slider, selectors, …)
-├── depth/               # Depth shadow and inset modifiers
-├── effects/             # Blur, lens, gradient glass, color controls
-├── interactive/         # Press ripple, spring motion, drag gestures
-├── internal/            # Shaders, layer capture, platform magnifier bridge
-├── shapes/              # PrismalRoundedRectangle, PrismalCapsule, …
-├── sources/             # Backdrop layers, merged sources, canvas source
-├── specular/            # Edge highlight styles
-├── DrawPrismalGlassModifier.kt
-├── PrismalBackdrop.kt
-├── PrismalGlassSurface.kt
-├── PrismalLiquidGlass.kt
-└── Platform.kt          # Pipeline tier detection and override
-app/                     # Demo catalog (not published)
+Prismal/src/
+├── commonMain/
+│   ├── agsl/            # Shader sources, compiled into the library at build time
+│   └── kotlin/…/prismal/
+│       ├── components/  # Ready-made UI (buttons, tabs, sliders, selectors, menu, magnifier, …)
+│       ├── depth/       # Depth shadow and inset modifiers
+│       ├── effects/     # Blur, lens, gradient glass, color controls
+│       ├── interactive/ # Press ripple, spring motion, drag gestures, haptics
+│       ├── internal/    # Shader assets, platform hooks (expect declarations)
+│       ├── shapes/      # PrismalRoundedRectangle, PrismalCapsule, …
+│       ├── sources/     # Backdrop layers, merged sources, canvas source
+│       ├── specular/    # Edge highlight styles
+│       └── Platform.kt  # Pipeline tier detection and override
+├── androidMain/         # AGSL, RenderEffect, system magnifier bridge
+├── skikoMain/           # Skia runtime effects for iOS, desktop and web
+└── desktopTest/         # Offscreen Skia rendering tests
+catalog/                 # Shared catalog UI (Android + Wasm), not published
+app/                     # Android demo app, not published
+webApp/                  # Kotlin/Wasm showcase site, deployed to GitHub Pages
 ```
 
 ---
@@ -955,4 +1039,5 @@ This project is licensed under the **MIT License** — see [LICENSE](LICENSE).
 
 - **GitHub (this repo):** [styropyr0/PrismalAGSL](https://github.com/styropyr0/PrismalAGSL)
 - **Original Prismal (OpenGL ES):** [styropyr0/Prismal](https://github.com/styropyr0/Prismal)
+- **Live web demo:** [styropyr0.github.io/PrismalAGSL](https://styropyr0.github.io/PrismalAGSL/)
 - **JitPack:** [jitpack.io/#styropyr0/PrismalAGSL](https://jitpack.io/#styropyr0/PrismalAGSL)

@@ -2,4 +2,4 @@ jdk:
   - openjdk17
 
 install:
-  - ./gradlew :Prismal:publishReleasePublicationToMavenLocal -xtest --stacktrace --no-configuration-cache
+  - ./gradlew :Prismal:publishToMavenLocal -xtest --stacktrace --no-configuration-cache
