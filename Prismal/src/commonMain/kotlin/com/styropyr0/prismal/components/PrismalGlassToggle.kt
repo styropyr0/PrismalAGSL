@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.collectLatest
  * @param onSelect Called when the user toggles the switch.
  * @param backdrop Source sampled through the track and thumb glass.
  * @param hapticFeedback When true, performs a haptic tick when the switch flips.
+ * @param accentColor Color of the track while on. [Color.Unspecified] keeps the iOS system default.
  */
 @Composable
 fun PrismalGlassToggle(
@@ -63,12 +65,14 @@ fun PrismalGlassToggle(
     modifier: Modifier = Modifier,
     adaptiveLuminance: Boolean = false,
     luminance: () -> Float = { 0.5f },
-    hapticFeedback: Boolean = LocalPrismalHapticFeedback.current
+    hapticFeedback: Boolean = LocalPrismalHapticFeedback.current,
+    accentColor: Color = Color.Unspecified
 ) {
     val density = LocalDensity.current
     val isLightTheme = !isSystemInDarkTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF34C759)
+    val resolvedAccentColor =
+        if (accentColor.isSpecified) accentColor
+        else if (isLightTheme) Color(0xFF34C759)
         else Color(0xFF30D158)
     val trackColor =
         if (isLightTheme) Color(0xFF787878).copy(0.2f)
@@ -147,7 +151,7 @@ fun PrismalGlassToggle(
                 .clip(PrismalCapsule())
                 .drawBehind {
                     val trackFraction = dampedDragAnimation.value
-                    drawRect(lerp(trackColor, accentColor, trackFraction))
+                    drawRect(lerp(trackColor, resolvedAccentColor, trackFraction))
                 }
                 .size(64.dp, 28.dp)
         )

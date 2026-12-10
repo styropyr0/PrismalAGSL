@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,6 +78,7 @@ private const val RangeThumbEnd = 1
  * @param backdrop Source sampled through the track and thumb glass.
  * @param minDistance Minimum gap between the two thumbs, in value units.
  * @param hapticFeedback When true, performs a haptic tick as either thumb crosses each 2.5% step.
+ * @param accentColor Color of the fill between the thumbs. [Color.Unspecified] keeps the iOS system default.
  */
 @Composable
 fun PrismalRangeSlider(
@@ -89,11 +91,13 @@ fun PrismalRangeSlider(
     minDistance: Float = 0f,
     adaptiveLuminance: Boolean = false,
     luminance: () -> Float = { 0.5f },
-    hapticFeedback: Boolean = LocalPrismalHapticFeedback.current
+    hapticFeedback: Boolean = LocalPrismalHapticFeedback.current,
+    accentColor: Color = Color.Unspecified
 ) {
     val isLightTheme = !isSystemInDarkTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
+    val resolvedAccentColor =
+        if (accentColor.isSpecified) accentColor
+        else if (isLightTheme) Color(0xFF0088FF)
         else Color(0xFF0091FF)
     val trackColor =
         if (isLightTheme) Color(0xFF787878).copy(0.2f)
@@ -270,7 +274,7 @@ fun PrismalRangeSlider(
                         }
                     }
                     .clip(PrismalCapsule())
-                    .background(accentColor)
+                    .background(resolvedAccentColor)
             )
         }
 

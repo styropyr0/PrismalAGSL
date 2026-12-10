@@ -15,8 +15,8 @@ import com.styropyr0.prismaltest.PlaygroundWallpaper
 import com.styropyr0.prismaltest.resources.Res
 import com.styropyr0.prismaltest.resources.default_wallpaper
 import com.styropyr0.prismaltest.resources.default_wallpaper_light
-import org.jetbrains.compose.resources.painterResource
 import kotlin.math.min
+import org.jetbrains.compose.resources.painterResource
 
 internal enum class WallpaperChoice(val label: String) {
     Ocean("Ocean"),

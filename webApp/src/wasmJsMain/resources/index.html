@@ -4,14 +4,46 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Prismal: liquid glass for Compose Multiplatform. Live demo of glass components rendered with Skia and Kotlin/Wasm.">
+    <meta name="color-scheme" content="dark light">
     <title>Prismal · Liquid glass for Compose Multiplatform</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="favicon.png">
     <style>
-        html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #101018; }
-        #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.7); font: 500 16px system-ui, sans-serif; }
+        html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #07080c; }
+        #loading {
+            position: fixed; inset: 0; z-index: 10;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+            color: rgba(245, 245, 247, 0.92);
+            font: 600 20px/1 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+            letter-spacing: -0.02em;
+            background: radial-gradient(1200px 700px at 50% 35%, #141a2b 0%, #07080c 70%);
+        }
+        #loading .mark {
+            width: 96px; height: 96px;
+            filter: drop-shadow(0 0 40px rgba(156, 140, 255, 0.45));
+            animation: float 2.4s ease-in-out infinite;
+        }
+        #loading .bar { width: 120px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+        #loading .bar::after {
+            content: ""; display: block; width: 40%; height: 100%; border-radius: 3px;
+            background: rgba(255, 255, 255, 0.7); animation: slide 1.2s ease-in-out infinite;
+        }
+        @keyframes float { 50% { transform: translateY(-6px) scale(1.03); } }
+        @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+        @media (prefers-color-scheme: light) {
+            html, body { background: #f4f5f8; }
+            #loading { color: rgba(11, 11, 15, 0.9); background: radial-gradient(1200px 700px at 50% 35%, #ffffff 0%, #eceef3 70%); }
+            #loading .bar { background: rgba(0, 0, 0, 0.08); }
+            #loading .bar::after { background: rgba(0, 0, 0, 0.55); }
+        }
     </style>
     <script type="application/javascript" src="webApp.js"></script>
 </head>
 <body>
-<div id="loading">Loading Prismal…</div>
+<div id="loading">
+    <img class="mark" src="favicon.png" alt="">
+    <div>Prismal</div>
+    <div class="bar"></div>
+</div>
 </body>
 </html>

@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,6 +64,7 @@ import kotlin.math.abs
  * @param visibilityThreshold Minimum change delta before [onValueChange] fires.
  * @param backdrop Source sampled through the track and thumb glass.
  * @param hapticFeedback When true, performs a haptic tick as the value crosses each 5% step.
+ * @param accentColor Color of the fill. [Color.Unspecified] keeps the iOS system default.
  */
 @Composable
 fun PrismalGlassSlider(
@@ -74,12 +76,14 @@ fun PrismalGlassSlider(
     modifier: Modifier = Modifier,
     adaptiveLuminance: Boolean = false,
     luminance: () -> Float = { 0.5f },
-    hapticFeedback: Boolean = LocalPrismalHapticFeedback.current
+    hapticFeedback: Boolean = LocalPrismalHapticFeedback.current,
+    accentColor: Color = Color.Unspecified
 ) {
     val density = LocalDensity.current
     val isLightTheme = !isSystemInDarkTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
+    val resolvedAccentColor =
+        if (accentColor.isSpecified) accentColor
+        else if (isLightTheme) Color(0xFF0088FF)
         else Color(0xFF0091FF)
     val trackColor =
         if (isLightTheme) Color(0xFF787878).copy(0.2f)
@@ -200,7 +204,7 @@ fun PrismalGlassSlider(
             Box(
                 Modifier
                     .clip(PrismalCapsule())
-                    .background(accentColor)
+                    .background(resolvedAccentColor)
                     .height(6.dp)
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)

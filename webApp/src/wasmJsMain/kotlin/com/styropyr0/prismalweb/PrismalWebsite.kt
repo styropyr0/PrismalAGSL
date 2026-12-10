@@ -1,9 +1,13 @@
 package com.styropyr0.prismalweb
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +27,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,11 +45,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -51,27 +61,25 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.styropyr0.prismal.PrismalBackdrop
 import com.styropyr0.prismal.PrismalGlass
 import com.styropyr0.prismal.components.LocalPrismalParentGlassLayer
+import com.styropyr0.prismal.components.PrismalGlassBottomTab
+import com.styropyr0.prismal.components.PrismalGlassBottomTabs
 import com.styropyr0.prismal.components.PrismalGlassButton
-import com.styropyr0.prismal.components.PrismalGlassMenu
-import com.styropyr0.prismal.components.PrismalGlassMenuDivider
-import com.styropyr0.prismal.components.PrismalGlassMenuItem
 import com.styropyr0.prismal.components.PrismalGlassProgressBar
 import com.styropyr0.prismal.components.PrismalGlassSlider
 import com.styropyr0.prismal.components.PrismalGlassStepper
 import com.styropyr0.prismal.components.PrismalGlassToggle
 import com.styropyr0.prismal.components.PrismalHorizontalSelector
 import com.styropyr0.prismal.components.PrismalRangeSlider
-import com.styropyr0.prismal.components.PrismalRulerSelector
 import com.styropyr0.prismal.components.PrismalSegmentedControl
 import com.styropyr0.prismal.components.PrismalTextMagnifierHost
-import com.styropyr0.prismal.components.prismalMenuAnchor
 import com.styropyr0.prismal.drawPrismalGlass
 import com.styropyr0.prismal.shapes.PrismalCapsule
 import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
@@ -80,34 +88,40 @@ import com.styropyr0.prismal.sources.rememberPrismalGlassLayer
 import com.styropyr0.prismaltest.formatFixed
 import com.styropyr0.prismaltest.rememberPlaygroundStore
 import com.styropyr0.prismaltest.rememberPlaygroundWallpaper
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private const val RepositoryUrl = "https://github.com/styropyr0/PrismalAGSL"
 private val ContentMaxWidth = 1180.dp
 internal val GridGap = 20.dp
 
-private enum class Section(val label: String) {
-    Components("Components"),
-    Magnifier("Magnifier"),
-    Background("Background"),
-    Playground("Playground"),
+private enum class Section(val label: String, val eyebrow: String) {
+    Components("Components", "01 · Components"),
+    Magnifier("Magnifier", "02 · Magnifier"),
+    Background("Backdrops", "03 · Backdrops"),
+    Playground("Playground", "04 · Playground"),
 }
 
 private const val WallpaperKey = "web.wallpaper"
+private const val LibraryVersion = "1.0.8"
 
-private val NavigationTabs = listOf("Home") + Section.entries.map { it.label }
+private val TabLabelStyle = TextStyle(
+    fontSize = 10.sp,
+    lineHeight = 11.sp,
+    fontWeight = FontWeight.SemiBold,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)
+)
 
-internal class WebPalette(val text: Color, val secondary: Color)
+private const val DimKey = "web.dim"
+private const val AccentKey = "web.accent"
 
-@Composable
-internal fun rememberWebPalette(): WebPalette {
-    val dark = isSystemInDarkTheme()
-    return remember(dark) {
-        if (dark) WebPalette(Color.White, Color.White.copy(alpha = 0.72f))
-        else WebPalette(Color(0xFF111114), Color(0xFF111114).copy(alpha = 0.66f))
-    }
-}
+private val NavigationTabs: List<Pair<ImageVector, String>> = listOf(
+    F7.House to "Home",
+    F7.Grid to Section.Components.label,
+    F7.Search to Section.Magnifier.label,
+    F7.Photo to Section.Background.label,
+    F7.Sliders to Section.Playground.label,
+)
 
 @Composable
 fun PrismalWebsite() {
@@ -154,22 +168,28 @@ fun PrismalWebsite() {
         wallpaper = it
         store.putInt(WallpaperKey, it.ordinal)
     }
-    val scrim = if (dark) Color.Black else Color.White
+    val scrim = if (dark) Color(0xFF05060A) else Color(0xFFF7F8FB)
+    var dim by remember { mutableFloatStateOf(store.getFloat(DimKey, if (dark) 0.55f else 0.45f)) }
+    val setDim: (Float) -> Unit = {
+        dim = it
+        store.putFloat(DimKey, it)
+    }
+    var accent by remember { mutableStateOf(Color(store.getInt(AccentKey, DefaultAccent.toArgb()))) }
+    val setAccent: (Color) -> Unit = {
+        accent = it
+        store.putInt(AccentKey, it.toArgb())
+    }
 
     val pageLayer = rememberPrismalGlassLayer()
     val lensSettings = remember { LensSettings() }
 
-    CompositionLocalProvider(LocalLensSettings provides lensSettings) {
+    CompositionLocalProvider(LocalLensSettings provides lensSettings, LocalAccent provides accent) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().prismalGlassLayer(pageLayer)) {
                 Box(Modifier.fillMaxSize().prismalGlassLayer(backdrop)) {
                     Wallpaper(wallpaper, upload, Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().drawBehind { drawRect(scrim.copy(alpha = dim)) })
                 }
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.55f), scrim.copy(alpha = 0.35f))))
-                )
 
                 Column(
                     Modifier.fillMaxSize().verticalScroll(scrollState),
@@ -178,154 +198,157 @@ fun PrismalWebsite() {
                     Column(
                         Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(horizontal = 32.dp)
                     ) {
-                        Spacer(Modifier.height(140.dp))
-                        Hero(backdrop, onExplore = { selectTab(1) })
-                        Spacer(Modifier.height(120.dp))
+                        Spacer(Modifier.height(150.dp))
+                        Hero(backdrop, RepositoryUrl, onExplore = { selectTab(1) })
+                        Spacer(Modifier.height(110.dp))
+                        FeatureStrip(backdrop)
+                        Spacer(Modifier.height(150.dp))
                         PageSection(Section.Components, "Every control, made of glass", "Live components rendered by Skia from the same shaders that run as AGSL on Android.", sectionOffsets) {
                             ComponentGrid(backdrop)
                         }
-                        PageSection(Section.Magnifier, "Glass text magnifier", "Click into the text and drag to move the cursor or select. A liquid loupe follows the pointer.", sectionOffsets) {
+                        PageSection(Section.Magnifier, "A liquid text loupe", "Click into the text and drag to move the cursor or select. The loupe follows your pointer and magnifies what's underneath.", sectionOffsets) {
                             MagnifierDemo(backdrop)
                         }
-                        PageSection(Section.Background, "Pick a backdrop", "Glass reads its surroundings. Swap the wallpaper or drop in your own image and watch every surface adapt.", sectionOffsets) {
-                            BackgroundPicker(backdrop, wallpaper, upload, selectWallpaper)
+                        PageSection(Section.Background, "Glass reads its surroundings", "Swap the wallpaper or drop in your own image and watch every surface on the page adapt.", sectionOffsets) {
+                            BackgroundPicker(backdrop, wallpaper, upload, selectWallpaper, dim, setDim)
                         }
-                        PageSection(Section.Playground, "Lens playground", "Drag the lens around and tune the refraction live. Every glass panel on the page follows along.", sectionOffsets) {
-                            LensPlayground(backdrop)
+                        PageSection(Section.Playground, "Tune the material", "Drag the lens around and adjust refraction, color and edges live. Every glass surface on the page follows along.", sectionOffsets) {
+                            LensPlayground(backdrop, accent, setAccent)
                         }
-                        Footer()
+                        Footer(onTop = { selectTab(0) })
                     }
                 }
             }
 
-            NavigationBar(pageLayer, activeTab, onSelectTab = selectTab, modifier = Modifier.align(Alignment.TopCenter))
+            TopBar(
+                backdrop = pageLayer,
+                activeTab = { activeTab },
+                onSelectTab = selectTab,
+                dim = dim,
+                onDimChange = setDim,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
 
 @Composable
-private fun NavigationBar(
+private fun TopBar(
     backdrop: PrismalBackdrop,
-    activeTab: Int,
+    activeTab: () -> Int,
     onSelectTab: (Int) -> Unit,
+    dim: Float,
+    onDimChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberWebPalette()
-    val uriHandler = LocalUriHandler.current
-    var menuOpen by remember { mutableStateOf(false) }
-    var menuAnchor by remember { mutableStateOf(Rect.Zero) }
-    val barLayer = rememberPrismalGlassLayer()
-    val sceneEffects = sceneGlassEffects()
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val tabsOnTop = maxWidth >= 900.dp
+        val showWideSlider = maxWidth >= 1100.dp
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 16.dp, start = 24.dp, end = 24.dp)
+                .widthIn(max = ContentMaxWidth - 40.dp)
+                .fillMaxWidth()
+                .height(64.dp)
+        ) {
+            GlassPill(backdrop, Modifier.align(Alignment.CenterStart)) {
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .pointerHoverIcon(PointerIcon.Hand)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelectTab(0) }
+                        .padding(start = 14.dp, end = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PrismalLogo(36.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Prismal", color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em)
+                }
+            }
+            if (tabsOnTop) {
+                SectionTabs(backdrop, activeTab, onSelectTab, Modifier.align(Alignment.Center).width(400.dp))
+            }
+            GlassPill(backdrop, Modifier.align(Alignment.CenterEnd)) {
+                Row(Modifier.padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(F7.Sun, contentDescription = "Background darkness", tint = palette.secondary, modifier = Modifier.size(20.dp))
+                    PrismalGlassSlider(
+                        value = { dim },
+                        onValueChange = onDimChange,
+                        valueRange = 0f..0.9f,
+                        visibilityThreshold = 0.001f,
+                        backdrop = backdrop,
+                        modifier = Modifier.width(if (showWideSlider) 160.dp else 110.dp).padding(horizontal = 12.dp),
+                        accentColor = LocalAccent.current
+                    )
+                }
+            }
+        }
+        if (!tabsOnTop) {
+            SectionTabs(
+                backdrop,
+                activeTab,
+                onSelectTab,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 20.dp)
+                    .width(minOf(maxWidth - 32.dp, 400.dp))
+            )
+        }
+    }
+}
 
-    CompositionLocalProvider(LocalPrismalParentGlassLayer provides barLayer) {
+@Composable
+private fun GlassPill(backdrop: PrismalBackdrop, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val pillLayer = rememberPrismalGlassLayer()
+    CompositionLocalProvider(LocalPrismalParentGlassLayer provides pillLayer) {
         Box(
             modifier
-                .padding(top = 20.dp, start = 24.dp, end = 24.dp)
-                .widthIn(max = ContentMaxWidth)
-                .fillMaxWidth()
                 .height(64.dp)
                 .drawPrismalGlass(
                     backdrop = backdrop,
                     shape = { PrismalCapsule() },
-                    effects = sceneEffects,
+                    effects = sceneGlassEffects(),
                     specular = sceneSpecular(),
                     depthShadow = sceneDepthShadow(),
-                    nestedGlassSource = barLayer
-                )
+                    nestedGlassSource = pillLayer
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = 28.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Prismal",
-                    color = palette.text,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { onSelectTab(0) }
-                )
-                Spacer(Modifier.weight(1f))
-                PrismalSegmentedControl(
-                    labels = NavigationTabs,
-                    selectedIndex = activeTab,
-                    onSelected = onSelectTab,
-                    backdrop = backdrop,
-                    textColor = palette.text,
-                    trackColor = Color.Transparent,
-                    height = 44.dp,
-                    modifier = Modifier.width(590.dp)
-                )
-                Spacer(Modifier.width(20.dp))
-                Text(
-                    "More",
-                    color = palette.secondary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .prismalMenuAnchor { menuAnchor = it }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { menuOpen = true }
-                )
-            }
+            content()
         }
-    }
-
-    PrismalGlassMenu(
-        expanded = menuOpen,
-        onDismissRequest = { menuOpen = false },
-        anchorBounds = menuAnchor,
-        backdrop = backdrop,
-        width = 240.dp,
-        effects = sceneEffects,
-        specular = sceneSpecular()
-    ) {
-        PrismalGlassMenuItem("Pipeline: ${PrismalGlass.pipeline}", onClick = { menuOpen = false }, enabled = false)
-        PrismalGlassMenuDivider()
-        PrismalGlassMenuItem("View on GitHub", onClick = {
-            menuOpen = false
-            uriHandler.openUri(RepositoryUrl)
-        })
-        PrismalGlassMenuItem("Releases", onClick = {
-            menuOpen = false
-            uriHandler.openUri("$RepositoryUrl/releases")
-        })
     }
 }
 
 @Composable
-private fun Hero(backdrop: PrismalBackdrop, onExplore: () -> Unit) {
+private fun SectionTabs(
+    backdrop: PrismalBackdrop,
+    activeTab: () -> Int,
+    onSelectTab: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val palette = rememberWebPalette()
-    val uriHandler = LocalUriHandler.current
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            "Liquid glass for\nCompose Multiplatform",
-            color = palette.text,
-            fontSize = 64.sp,
-            lineHeight = 70.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(20.dp))
-        Text(
-            "Backdrop blur, edge refraction, specular light and interactive glass controls on Android, iOS, desktop and the web.",
-            color = palette.secondary,
-            fontSize = 20.sp,
-            lineHeight = 30.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 640.dp)
-        )
-        Spacer(Modifier.height(36.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            PrismalGlassButton(onClick = onExplore, backdrop = backdrop) {
-                Text("Explore components", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
-            }
-            PrismalGlassButton(onClick = { uriHandler.openUri(RepositoryUrl) }, backdrop = backdrop) {
-                Text("View on GitHub", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
+    PrismalGlassBottomTabs(
+        selectedTabIndex = activeTab,
+        onTabSelected = { if (it != activeTab()) onSelectTab(it) },
+        backdrop = backdrop,
+        tabsCount = NavigationTabs.size,
+        specular = sceneSpecular(),
+        blurRadius = 10.dp,
+        dropletContentScaleX = 0.97f,
+        dropletContentScaleY = 0.97f,
+        renderWithLowOverhead = false,
+        modifier = modifier,
+        dropletContentTint = LocalAccent.current
+    ) {
+        NavigationTabs.forEachIndexed { index, (icon, label) ->
+            PrismalGlassBottomTab(
+                onClick = { onSelectTab(index) },
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+            ) {
+                Icon(icon, contentDescription = label, tint = palette.text, modifier = Modifier.size(25.dp))
+                Text(label, style = TabLabelStyle.copy(fontFamily = LocalWebFont.current), color = palette.text, maxLines = 1)
             }
         }
     }
@@ -345,14 +368,16 @@ private fun PageSection(
         Modifier
             .fillMaxWidth()
             .onGloballyPositioned {
-                offsets[section] = (it.positionInParent().y - with(density) { 104.dp.toPx() }).roundToInt().coerceAtLeast(0)
+                offsets[section] = (it.positionInParent().y - with(density) { 112.dp.toPx() }).roundToInt().coerceAtLeast(0)
             }
-            .padding(bottom = 120.dp)
+            .padding(bottom = 144.dp)
     ) {
-        Text(title, color = palette.text, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        Text(subtitle, color = palette.secondary, fontSize = 18.sp)
-        Spacer(Modifier.height(36.dp))
+        Text(section.eyebrow.uppercase(), color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.12.em)
+        Spacer(Modifier.height(14.dp))
+        Text(title, color = palette.text, fontSize = 44.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.035).em)
+        Spacer(Modifier.height(14.dp))
+        Text(subtitle, color = palette.secondary, fontSize = 18.sp, lineHeight = 28.sp, modifier = Modifier.widthIn(max = 660.dp))
+        Spacer(Modifier.height(44.dp))
         content()
     }
 }
@@ -371,7 +396,7 @@ internal fun GlassCard(
             modifier
                 .drawPrismalGlass(
                     backdrop = backdrop,
-                    shape = { PrismalRoundedRectangle(28.dp) },
+                    shape = { PrismalRoundedRectangle(26.dp) },
                     effects = sceneGlassEffects(),
                     specular = sceneSpecular(),
                     depthShadow = sceneDepthShadow(),
@@ -379,7 +404,7 @@ internal fun GlassCard(
                 )
                 .padding(24.dp)
         ) {
-            Text(title.uppercase(), color = palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+            Text(title.uppercase(), color = palette.secondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.em)
             Spacer(Modifier.height(20.dp))
             content()
         }
@@ -397,14 +422,12 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
     var range by remember { mutableStateOf(200f..650f) }
     var stepper by remember { mutableIntStateOf(3) }
     var mode by remember { mutableIntStateOf(1) }
-    var ruler by remember { mutableIntStateOf(25) }
-    var clicks by remember { mutableIntStateOf(0) }
     val sceneEffects = sceneGlassEffects()
-    val labelStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val labelStyle = webTextStyle(15.sp, FontWeight.SemiBold)
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = (maxWidth / 340.dp).toInt().coerceIn(1, 3)
-        val cardWidth = (maxWidth - GridGap * (columns - 1)) / columns
+        val cardWidth = (maxWidth - GridGap * (columns - 1)) / columns - 1.dp
         val card = Modifier.width(cardWidth).height(196.dp)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(GridGap),
@@ -416,7 +439,9 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
                     labels = listOf("Quarks", "Proton", "Atom"),
                     selectedIndex = segment,
                     onSelected = { segment = it },
-                    backdrop = backdrop
+                    backdrop = backdrop,
+                    textStyle = webTextStyle(15.sp, FontWeight.SemiBold),
+                    textColor = palette.text
                 )
             }
             GlassCard(backdrop, "Toggles", card) {
@@ -430,10 +455,11 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
                     onValueChange = { level = it },
                     valueRange = 0f..1f,
                     visibilityThreshold = 0.001f,
-                    backdrop = backdrop
+                    backdrop = backdrop,
+                    accentColor = LocalAccent.current
                 )
                 Spacer(Modifier.height(28.dp))
-                PrismalGlassProgressBar(progress = { level }, backdrop = backdrop)
+                PrismalGlassProgressBar(progress = { level }, backdrop = backdrop, accentColor = LocalAccent.current)
             }
             GlassCard(backdrop, "Range · $${range.start.roundToInt()} – $${range.endInclusive.roundToInt()}", card) {
                 PrismalRangeSlider(
@@ -442,21 +468,15 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
                     valueRange = 0f..1000f,
                     visibilityThreshold = 0.1f,
                     minDistance = 50f,
-                    backdrop = backdrop
+                    backdrop = backdrop,
+                    accentColor = LocalAccent.current
                 )
             }
             GlassCard(backdrop, "Stepper", card) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     PrismalGlassStepper(value = stepper, onValueChange = { stepper = it }, backdrop = backdrop, valueRange = 0..10, effects = { sceneEffects() }, specular = sceneSpecular())
-                    Text("$stepper", color = palette.text, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Text("$stepper", color = palette.text, fontSize = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.03).em)
                 }
-            }
-            GlassCard(backdrop, "Button", card) {
-                PrismalGlassButton(onClick = { clicks++ }, backdrop = backdrop) {
-                    Text("Tap me", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp))
-                }
-                Spacer(Modifier.height(16.dp))
-                Text("Pressed $clicks times", color = palette.secondary, fontSize = 15.sp)
             }
             GlassCard(backdrop, "Horizontal selector", card) {
                 PrismalHorizontalSelector(
@@ -468,24 +488,9 @@ private fun ComponentGrid(backdrop: PrismalBackdrop) {
                     textColor = palette.text
                 )
             }
-            TabBarCard(backdrop, card)
             IconButtonsCard(backdrop, card)
             ChipsCard(backdrop, card)
-            SearchFieldCard(backdrop, card)
             MenuCard(backdrop, card)
-            ProgressCard(backdrop, card)
-            MediaPlayerCard(backdrop, card)
-            GlassCard(backdrop, "Ruler selector", card) {
-                PrismalRulerSelector(
-                    value = ruler,
-                    onValueChange = { ruler = it },
-                    valueRange = 0..100,
-                    backdrop = backdrop,
-                    valueLabel = { "${it}mm" },
-                    textStyle = labelStyle,
-                    textColor = palette.text
-                )
-            }
         }
     }
 }
@@ -499,8 +504,8 @@ internal fun ToggleRow(
     palette: WebPalette,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = palette.text, fontSize = 17.sp, modifier = Modifier.weight(1f))
-        PrismalGlassToggle(selected = { checked }, onSelect = onChange, backdrop = backdrop)
+        Text(label, color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        PrismalGlassToggle(selected = { checked }, onSelect = onChange, backdrop = backdrop, accentColor = LocalAccent.current)
     }
 }
 
@@ -519,7 +524,7 @@ private fun MagnifierDemo(backdrop: PrismalBackdrop) {
             BasicTextField(
                 value = text,
                 onValueChange = { text = it },
-                textStyle = TextStyle(color = palette.text, fontSize = 22.sp, lineHeight = 34.sp),
+                textStyle = webTextStyle(22.sp).copy(color = palette.text, lineHeight = 34.sp),
                 cursorBrush = SolidColor(palette.text),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -529,7 +534,7 @@ private fun MagnifierDemo(backdrop: PrismalBackdrop) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LensPlayground(backdrop: PrismalBackdrop) {
+private fun LensPlayground(backdrop: PrismalBackdrop, accent: Color, onAccentChange: (Color) -> Unit) {
     val palette = rememberWebPalette()
     val density = LocalDensity.current
     val settings = LocalLensSettings.current
@@ -539,33 +544,41 @@ private fun LensPlayground(backdrop: PrismalBackdrop) {
     val lensHeight = 200.dp
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val stageWidth = maxWidth
         val columns = (maxWidth / 340.dp).toInt().coerceIn(1, 3)
-        val cardWidth = (maxWidth - GridGap * (columns - 1)) / columns
+        val cardWidth = (maxWidth - GridGap * (columns - 1)) / columns - 1.dp
+        val stageWidth = if (columns > 1) maxWidth - cardWidth - GridGap - 1.dp else maxWidth
         Column(verticalArrangement = Arrangement.spacedBy(GridGap)) {
-            Box(Modifier.fillMaxWidth().height(stageHeight)) {
-                Box(
-                    Modifier
-                        .offset { IntOffset(lensOffset.x.roundToInt(), lensOffset.y.roundToInt()) }
-                        .size(lensWidth, lensHeight)
-                        .pointerDrag { drag ->
-                            val maxX = with(density) { (stageWidth - lensWidth).toPx() }
-                            val maxY = with(density) { (stageHeight - lensHeight).toPx() }
-                            lensOffset = Offset(
-                                (lensOffset.x + drag.x).coerceIn(0f, maxX.coerceAtLeast(0f)),
-                                (lensOffset.y + drag.y).coerceIn(0f, maxY.coerceAtLeast(0f))
-                            )
-                        }
-                        .drawPrismalGlass(
-                            backdrop = backdrop,
-                            shape = { PrismalRoundedRectangle(settings.cornerRadius.dp) },
-                            effects = sceneGlassEffects(),
-                            specular = sceneSpecular(),
-                            depthShadow = sceneDepthShadow()
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Drag me", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(GridGap),
+                verticalArrangement = Arrangement.spacedBy(GridGap)
+            ) {
+                Box(Modifier.width(stageWidth).height(stageHeight)) {
+                    Box(
+                        Modifier
+                            .offset { IntOffset(lensOffset.x.roundToInt(), lensOffset.y.roundToInt()) }
+                            .size(lensWidth, lensHeight)
+                            .pointerDrag { drag ->
+                                val maxX = with(density) { (stageWidth - lensWidth).toPx() }
+                                val maxY = with(density) { (stageHeight - lensHeight).toPx() }
+                                lensOffset = Offset(
+                                    (lensOffset.x + drag.x).coerceIn(0f, maxX.coerceAtLeast(0f)),
+                                    (lensOffset.y + drag.y).coerceIn(0f, maxY.coerceAtLeast(0f))
+                                )
+                            }
+                            .drawPrismalGlass(
+                                backdrop = backdrop,
+                                shape = { PrismalRoundedRectangle(settings.cornerRadius.dp) },
+                                effects = sceneGlassEffects(),
+                                specular = sceneSpecular(),
+                                depthShadow = sceneDepthShadow()
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Drag me", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                GlassCard(backdrop, "Highlight color", Modifier.width(cardWidth)) {
+                    ColorPicker(accent, onAccentChange)
                 }
             }
             FlowRow(
@@ -591,6 +604,7 @@ private fun LensPlayground(backdrop: PrismalBackdrop) {
                         selectedIndex = settings.edgeStyle.ordinal,
                         onSelected = { settings.edgeStyle = EdgeStyle.entries[it] },
                         backdrop = backdrop,
+                        textStyle = webTextStyle(13.sp, FontWeight.SemiBold),
                         textColor = palette.text,
                         modifier = Modifier.padding(bottom = 14.dp)
                     )
@@ -622,8 +636,8 @@ internal fun SliderRow(
     palette: WebPalette,
 ) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, color = palette.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Text(value, color = palette.secondary, fontSize = 15.sp)
+        Text(label, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Text(value, color = palette.secondary, fontSize = 14.sp)
     }
     PrismalGlassSlider(
         value = { current },
@@ -631,19 +645,64 @@ internal fun SliderRow(
         valueRange = range,
         visibilityThreshold = 0.01f,
         backdrop = backdrop,
-        modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
+        modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+        accentColor = LocalAccent.current
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Footer() {
+private fun Footer(onTop: () -> Unit) {
     val palette = rememberWebPalette()
+    val uriHandler = LocalUriHandler.current
+    Column(Modifier.fillMaxWidth().padding(bottom = 56.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(palette.hairline))
+        Spacer(Modifier.height(36.dp))
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PrismalLogo(30.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Prismal", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("Liquid glass for Compose Multiplatform.", color = palette.secondary, fontSize = 14.sp)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                FooterLink("GitHub") { uriHandler.openUri(RepositoryUrl) }
+                FooterLink("Releases") { uriHandler.openUri("$RepositoryUrl/releases") }
+                FooterLink("License") { uriHandler.openUri("$RepositoryUrl/blob/master/LICENSE") }
+                FooterLink("Back to top ↑", onTop)
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(
+            "MIT License · Rendering pipeline: ${PrismalGlass.pipeline} · Built with Compose Multiplatform and Kotlin/Wasm",
+            color = palette.tertiary,
+            fontSize = 13.sp
+        )
+    }
+}
+
+@Composable
+private fun FooterLink(label: String, onClick: () -> Unit) {
+    val palette = rememberWebPalette()
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val color by animateColorAsState(if (hovered) palette.text else palette.secondary, tween(150))
     Text(
-        "Prismal · MIT License · Built with Compose Multiplatform and Kotlin/Wasm",
-        color = palette.secondary,
+        label,
+        color = color,
         fontSize = 14.sp,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 48.dp)
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     )
 }
 

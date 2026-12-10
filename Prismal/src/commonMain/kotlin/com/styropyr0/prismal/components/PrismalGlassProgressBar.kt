@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import com.styropyr0.prismal.shapes.PrismalCapsule
  * @param trackAlpha Alpha of the neutral tint drawn over the blurred track. When `null`,
  *   defaults to `0.2` in light theme and `0.36` in dark theme.
  * @param trackTint Base color multiplied by [trackAlpha] for the track overlay.
+ * @param accentColor Color of the progress fill. [Color.Unspecified] keeps the iOS system default.
  */
 @Composable
 fun PrismalGlassProgressBar(
@@ -53,11 +55,13 @@ fun PrismalGlassProgressBar(
     blurRadius: Dp = 4.dp,
     trackAlpha: Float? = null,
     trackTint: Color = Color(0xFF787880),
+    accentColor: Color = Color.Unspecified,
 ) {
     val density = LocalDensity.current
     val isLightTheme = !isSystemInDarkTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
+    val resolvedAccentColor =
+        if (accentColor.isSpecified) accentColor
+        else if (isLightTheme) Color(0xFF0088FF)
         else Color(0xFF0091FF)
     val resolvedTrackAlpha = trackAlpha ?: if (isLightTheme) 0.2f else 0.36f
     val trackColor = trackTint.copy(alpha = resolvedTrackAlpha)
@@ -103,7 +107,7 @@ fun PrismalGlassProgressBar(
                             val fillWidth = size.width * fraction
                             val x = (size.width + fillWidth) * indeterminateShift - fillWidth
                             drawRoundRect(
-                                color = accentColor.copy(alpha = 0.85f),
+                                color = resolvedAccentColor.copy(alpha = 0.85f),
                                 topLeft = Offset(x, 0f),
                                 size = Size(fillWidth, size.height),
                                 cornerRadius = CornerRadius(
@@ -114,7 +118,7 @@ fun PrismalGlassProgressBar(
                             val fillWidth = size.width * fraction
                             if (fillWidth > 0f) {
                                 drawRoundRect(
-                                    color = accentColor.copy(alpha = 0.85f),
+                                    color = resolvedAccentColor.copy(alpha = 0.85f),
                                     size = Size(fillWidth, size.height),
                                     cornerRadius = CornerRadius(
                                         min(size.height / 2f, fillWidth / 2f)
