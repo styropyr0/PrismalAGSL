@@ -22,7 +22,7 @@ Prismal brings an iOS-style liquid glass look to Compose apps on Android, iOS, d
 
 ## Demo apps
 
-**Try it in your browser: [styropyr0.github.io/PrismalAGSL](https://styropyr0.github.io/PrismalAGSL/)**. The web demo is built with Kotlin/Wasm from this repository and deployed to GitHub Pages on every push to `master`.
+**Try it in your browser: [styropyr0.github.io/PrismalAGSL](https://styropyr0.github.io/PrismalAGSL/)**. The web demo is built with Kotlin/Wasm from this repository.
 
 | Module | What it is |
 |--------|------------|
