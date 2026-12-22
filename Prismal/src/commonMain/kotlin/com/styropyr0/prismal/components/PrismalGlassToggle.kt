@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -82,6 +83,8 @@ fun PrismalGlassToggle(
     val dragWidth = with(density) { 20.dp.toPx() }
     val animationScope = rememberCoroutineScope()
     val haptics = rememberPrismalHaptics(hapticFeedback)
+    val currentSelected by rememberUpdatedState(selected)
+    val currentOnSelect by rememberUpdatedState(onSelect)
     var didDrag by remember { mutableStateOf(false) }
     var fraction by remember { mutableFloatStateOf(if (selected()) 1f else 0f) }
     val dampedDragAnimation = remember(animationScope) {
@@ -97,13 +100,13 @@ fun PrismalGlassToggle(
                 if (didDrag) {
                     fraction = if (targetValue >= 0.5f) 1f else 0f
                     val on = fraction == 1f
-                    if (on != selected()) haptics.toggle(on)
-                    onSelect(on)
+                    if (on != currentSelected()) haptics.toggle(on)
+                    currentOnSelect(on)
                     didDrag = false
                 } else {
-                    fraction = if (selected()) 0f else 1f
+                    fraction = if (currentSelected()) 0f else 1f
                     haptics.toggle(fraction == 1f)
-                    onSelect(fraction == 1f)
+                    currentOnSelect(fraction == 1f)
                 }
             },
             onDrag = { _, dragAmount ->

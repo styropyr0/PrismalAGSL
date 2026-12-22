@@ -1,11 +1,9 @@
 package com.styropyr0.prismaltest
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -64,7 +62,6 @@ fun GlassSettingsPlayground(
                         onSelected = { PrismalGlass.pipelineOverride = pipelineOptions[it] },
                         screenBackdrop = screenBackdrop,
                         params = params,
-                        luminance = luminance,
                     )
                 } else {
                     IosListRow(
@@ -166,7 +163,6 @@ fun GlassSettingsPlayground(
                         onSelected = { params.adaptiveStyle = AdaptiveStyleOption.entries[it] },
                         screenBackdrop = screenBackdrop,
                         params = params,
-                        luminance = luminance,
                     )
                 }
                 if (!params.adaptiveLuminance) {
@@ -250,7 +246,6 @@ fun GlassSettingsPlayground(
                         onSelected = { params.specularStyle = SpecularStyleOption.entries[it] },
                         screenBackdrop = screenBackdrop,
                         params = params,
-                        luminance = luminance,
                     )
                     IosGroupDivider()
                     IosSliderRow(

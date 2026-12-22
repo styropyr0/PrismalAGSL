@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import com.styropyr0.prismal.interactive.LocalPrismalHapticFeedback
+import com.styropyr0.prismal.internal.blur
 import com.styropyr0.prismal.internal.rememberPrismalHaptics
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +30,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -72,38 +75,35 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sqrt
 
-private val SegmentedHorizontalInset = 2.dp
-private val SegmentedDropletVerticalInset = 0.dp
-private val SegmentedTrackVerticalInset = 6.dp
-private const val SegmentedDropletPressedScale = 1.14f
-private const val SegmentedDropletMaxAspect = 2.2f
-private const val SegmentedRefractionBand = 0.9f
-private const val SegmentedRefractionAmount = 1f
+private val SegmentedInset = 3.dp
+private val SegmentedDropletGrowth = 10.dp
+private val SegmentedRefractionHeight = 25.dp
+private val SegmentedRefractionAmount = 16.dp
+private val SegmentedThumbShadowRadius = 6.dp
+private val SegmentedThumbShadowOffset = 2.dp
+private const val SegmentedThumbShadowAlpha = 0.1f
 private val SegmentedDropletShape = PrismalCapsule(PrismalRoundedCornerStyle.Circular)
-private const val SegmentedUnselectedAlpha = 0.75f
 private const val SegmentedStretchReferenceSpeedDp = 1600f
-private const val SegmentedStretchWidth = 0.3f
-private const val SegmentedStretchHeight = 0.16f
-private const val SegmentedStretchDampingRatio = 0.4f
+private const val SegmentedStretchWidth = 0.12f
+private const val SegmentedStretchHeight = 0.1f
+private const val SegmentedStretchDampingRatio = 0.6f
 private const val SegmentedStretchStiffness = 380f
 private val SegmentedOverdragMax = 5.dp
 private const val SegmentedOverdragRange = 0f
 private const val SegmentedOverdragStretchWidth = 0.12f
 private const val SegmentedOverdragStretchHeight = 0.06f
 private val SegmentedOverdragReleaseSpring = spring<Float>(dampingRatio = 0.45f, stiffness = 500f)
-private val DefaultSegmentedTextStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+private val DefaultSegmentedTextStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
 
 /**
- * Segmented picker with a clear liquid-glass droplet riding over the selected label.
+ * iOS-style segmented picker with a thumb that lifts into liquid glass while pressed.
  *
- * Labels sit on a translucent capsule track with a resting thumb behind the selected one. The
- * droplet magnifies and refracts the track, thumb and labels under it across its whole dome. Tap a label to move the droplet, or
- * drag it across labels; it snaps to the nearest one on release. The droplet stretches
- * with its speed and wobbles when it stops, and rubber-bands past the first and last
- * segments while dragged.
+ * Labels sit on a translucent capsule track with a flat thumb inset behind the selected one.
+ * Press the thumb and it expands past the track into the same liquid-glass droplet as
+ * [PrismalHorizontalSelector]. Tap a label to move the thumb, or drag it across labels; it
+ * snaps to the nearest one on release.
  *
- * Refraction needs API 33+. Below that the droplet keeps its magnification, motion and
- * shadow.
+ * Refraction needs API 33+. Below that the thumb keeps its motion and shadow.
  *
  * @param labels Segment titles; the control renders nothing when empty.
  * @param selectedIndex Index of the selected segment.
@@ -112,18 +112,16 @@ private val DefaultSegmentedTextStyle = TextStyle(fontSize = 15.sp, fontWeight =
  * @param trackColor Fill of the capsule track. When unspecified, an iOS-style translucent gray.
  * @param thumbColor Fill of the resting thumb behind the selected label. It fades out while the
  *   droplet is pressed. When unspecified, white in light theme and a soft white in dark theme.
- * @param textColor Label color. Defaults to black / white by theme; labels away from the
- *   lens are dimmed.
- * @param height Overall control height. The thumb spans all of it while the track is shorter, so
- *   the thumb stands taller than the track like the tab bar droplet.
- *   The droplet is at most 1.6× as wide as it is tall, so it stays round on wide segments.
+ * @param textColor Label color. Defaults to black / white by theme.
+ * @param height Height of the track. The thumb sits 3 dp inside it at rest and expands
+ *   10 dp on every side while pressed.
  * @param magnification Scale of the content seen through the droplet at rest.
  * @param dropletTrackScale Scale of the track and resting thumb seen through the droplet while
  *   pressed, in `[0.5, 1]`. Below `1f` the track shrinks around the droplet's center so the
  *   backdrop shows around it like padding, while the labels keep their size. Only applies where
  *   the refracting lens is available (API 33+); `1f` disables it.
  * @param dropletEffects Replaces the lens's built-in effect stack when non-null.
- * @param specular Edge highlight on the lens; pass `null` to disable.
+ * @param specular Edge highlight on the pressed lens; pass `null` to disable.
  * @param hapticFeedback When true, performs a haptic tick when the selected segment changes.
  */
 @Composable
@@ -137,10 +135,10 @@ fun PrismalSegmentedControl(
     textColor: Color = Color.Unspecified,
     trackColor: Color = Color.Unspecified,
     thumbColor: Color = Color.Unspecified,
-    height: Dp = 48.dp,
+    height: Dp = 36.dp,
     magnification: Float = 1.3f,
-    dropletTrackScale: Float = 0.9f,
-    chromaticAberration: Float = 0.8f,
+    dropletTrackScale: Float = 1f,
+    chromaticAberration: Float = 0.3f,
     luminance: () -> Float = { 0.5f },
     dropletEffects: (PrismalGlassEffectProvider.(luminance: Float) -> Unit)? = null,
     specular: (() -> PrismalSpecular?)? = { PrismalSpecular.Default },
@@ -157,12 +155,12 @@ fun PrismalSegmentedControl(
 
     val resolvedTrackColor =
         if (trackColor.isSpecified) trackColor
-        else if (isLightTheme) Color(0xFF787880).copy(alpha = 0.16f)
-        else Color(0xFF787880).copy(alpha = 0.36f)
+        else if (isLightTheme) Color(0xFF787880).copy(alpha = 0.14f)
+        else Color(0xFF787880).copy(alpha = 0.28f)
     val resolvedThumbColor =
         if (thumbColor.isSpecified) thumbColor
-        else if (isLightTheme) Color.White.copy(alpha = 0.92f)
-        else Color.White.copy(alpha = 0.2f)
+        else if (isLightTheme) Color.White
+        else Color.White.copy(alpha = 0.24f)
 
     val parentGlassLayer = LocalPrismalParentGlassLayer.current
     val underlayBackdrop = parentGlassLayer ?: backdrop
@@ -178,7 +176,7 @@ fun PrismalSegmentedControl(
             .height(height),
         contentAlignment = Alignment.CenterStart
     ) {
-        val insetPx = with(density) { SegmentedHorizontalInset.toPx() }
+        val insetPx = with(density) { SegmentedInset.toPx() }
         val segmentWidthPx = (constraints.maxWidth - insetPx * 2f) / segmentCount
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
@@ -201,8 +199,8 @@ fun PrismalSegmentedControl(
                 initialValue = selectedIndex.coerceIn(0, segmentCount - 1).toFloat(),
                 valueRange = 0f..maxValue,
                 visibilityThreshold = 0.001f,
-                initialScale = 1f,
-                pressedScale = SegmentedDropletPressedScale,
+                initialScale = 0f,
+                pressedScale = 1f,
                 onDragStarted = { rawValue = targetValue },
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().coerceIn(0, segmentCount - 1)
@@ -281,48 +279,59 @@ fun PrismalSegmentedControl(
             }
         }
 
-        val dropletHeight = height - SegmentedDropletVerticalInset * 2
-        val dropletHeightPx = with(density) { dropletHeight.toPx() }
-        val dropletWidthPx = segmentWidthPx
-            .coerceAtMost(dropletHeightPx * SegmentedDropletMaxAspect)
-            .coerceAtLeast(dropletHeightPx.coerceAtMost(segmentWidthPx))
-        val dropletCenteringPx = (segmentWidthPx - dropletWidthPx) / 2f
+        val thumbHeight = (height - SegmentedInset * 2).coerceAtLeast(0.dp)
+        val thumbWidth = with(density) { segmentWidthPx.toDp() }
+        val thumbShadowPaint = remember(density) {
+            Paint().apply { blur(with(density) { SegmentedThumbShadowRadius.toPx() }) }
+        }
 
         Box(
             Modifier
                 .prismalGlassLayer(trackLayer)
                 .fillMaxSize()
                 .drawBehind {
-                    val trackInset = SegmentedTrackVerticalInset.toPx()
-                    val trackHeight = size.height - trackInset * 2f
                     drawRoundRect(
                         color = resolvedTrackColor,
-                        topLeft = Offset(0f, trackInset),
-                        size = Size(size.width, trackHeight),
-                        cornerRadius = CornerRadius(trackHeight / 2f)
+                        cornerRadius = CornerRadius(size.height / 2f)
                     )
                     val alpha = (1f - lensMotion.pressProgress).coerceIn(0f, 1f)
                     if (alpha <= 0f) return@drawBehind
-                    val travel = lensMotion.value * segmentWidthPx + dropletCenteringPx + overdrag.value
+                    val travel = lensMotion.value * segmentWidthPx + overdrag.value
                     val left =
                         if (isLtr) insetPx + travel
-                        else size.width - insetPx - travel - dropletWidthPx
-                    val thumbHeight = size.height - SegmentedDropletVerticalInset.toPx() * 2f
+                        else size.width - insetPx - travel - segmentWidthPx
+                    val thumbHeight = size.height - insetPx * 2f
+                    if (resolvedThumbColor.alpha == 1f) {
+                        val shadowTop = insetPx + SegmentedThumbShadowOffset.toPx()
+                        thumbShadowPaint.color =
+                            Color.Black.copy(alpha = SegmentedThumbShadowAlpha * alpha)
+                        drawContext.canvas.drawRoundRect(
+                            left = left,
+                            top = shadowTop,
+                            right = left + segmentWidthPx,
+                            bottom = shadowTop + thumbHeight,
+                            radiusX = thumbHeight / 2f,
+                            radiusY = thumbHeight / 2f,
+                            paint = thumbShadowPaint
+                        )
+                    }
                     drawRoundRect(
                         color = resolvedThumbColor,
-                        topLeft = Offset(left, SegmentedDropletVerticalInset.toPx()),
-                        size = Size(dropletWidthPx, thumbHeight),
+                        topLeft = Offset(left, insetPx),
+                        size = Size(segmentWidthPx, thumbHeight),
                         cornerRadius = CornerRadius(thumbHeight / 2f),
                         alpha = alpha
                     )
                 }
         )
 
+        val selectedWeight = textStyle.fontWeight ?: FontWeight.SemiBold
+        val unselectedWeight = minOf(selectedWeight, FontWeight.Medium)
         Row(
             Modifier
                 .prismalGlassLayer(labelsLayer)
                 .fillMaxSize()
-                .padding(horizontal = SegmentedHorizontalInset),
+                .padding(horizontal = SegmentedInset),
             verticalAlignment = Alignment.CenterVertically
         ) {
             labels.forEachIndexed { index, label ->
@@ -339,20 +348,19 @@ fun PrismalSegmentedControl(
                                 lensMotion.animateToValue(index.toFloat())
                                 if (index != selectedIndex) onSelectedState.value(index)
                             }
-                        )
-                        .graphicsLayer {
-                            val distance = abs(lensMotion.value - index).fastCoerceIn(0f, 1f)
-                            alpha = lerp(1f, SegmentedUnselectedAlpha, distance)
-                        },
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     BasicText(
                         text = label,
-                        style = textStyle.copy(textAlign = TextAlign.Center),
+                        style = textStyle.copy(
+                            fontWeight = if (index == selectedIndex) selectedWeight else unselectedWeight,
+                            textAlign = TextAlign.Center
+                        ),
                         color = { resolvedTextColor },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
             }
@@ -360,13 +368,18 @@ fun PrismalSegmentedControl(
 
         Box(
             Modifier
-                .padding(horizontal = SegmentedHorizontalInset)
+                .padding(horizontal = SegmentedInset)
                 .graphicsLayer {
                     translationX =
-                        (lensMotion.value * segmentWidthPx + dropletCenteringPx) * if (isLtr) 1f else -1f
+                        lensMotion.value * segmentWidthPx * if (isLtr) 1f else -1f
                     translationX += overdrag.value
                 }
+                .size(thumbWidth, thumbHeight)
                 .then(lensMotion.modifier)
+                .requiredSize(
+                    thumbWidth + SegmentedDropletGrowth * 2,
+                    thumbHeight + SegmentedDropletGrowth * 2
+                )
                 .drawPrismalGlass(
                     backdrop = lensBackdrop,
                     shape = { SegmentedDropletShape },
@@ -375,40 +388,51 @@ fun PrismalSegmentedControl(
                         if (dropletEffects != null) {
                             dropletEffects(currentLuminance)
                         } else {
-                            val radius = size.minDimension / 2f
                             val glass = lensMotion.pressProgress.fastCoerceIn(0f, 1f)
                             prismalLens(
-                                refractionHeight = radius * SegmentedRefractionBand * glass,
-                                refractionAmount = radius * SegmentedRefractionAmount * glass,
-                                depthEffect = true,
+                                refractionHeight = SegmentedRefractionHeight.toPx().coerceAtMost(size.minDimension / 2f) * glass,
+                                refractionAmount = SegmentedRefractionAmount.toPx() * glass,
                                 chromaticAberration = chromaticAberration
                             )
                         }
                     },
-                    specular = specular,
+                    specular = specular?.let { provider ->
+                        {
+                            provider()?.let {
+                                it.copy(alpha = it.alpha * lensMotion.pressProgress.fastCoerceIn(0f, 1f))
+                            }
+                        }
+                    },
                     depthShadow = {
-                        PrismalDepthShadow(alpha = lerp(0.6f, 1f, lensMotion.pressProgress))
+                        PrismalDepthShadow(
+                            radius = 8.dp,
+                            offset = DpOffset(0.dp, 2.dp),
+                            color = Color.Black.copy(alpha = 0.14f),
+                            alpha = lensMotion.pressProgress.fastCoerceIn(0f, 1f)
+                        )
                     },
                     depthInset = {
-                        val progress = lensMotion.pressProgress
                         PrismalDepthInset(
-                            radius = 8.dp * lerp(0.75f, 1f, progress),
-                            alpha = lerp(0.6f, 1f, progress)
+                            radius = 8.dp,
+                            alpha = lensMotion.pressProgress.fastCoerceIn(0f, 1f)
                         )
                     },
                     layerBlock = {
                         val stretch = dropletStretch.floatValue
                         val overdragFraction = abs(overdrag.value) / overdragMaxPx
-                        scaleX = lensMotion.scaleX *
+                        val growthPx = SegmentedDropletGrowth.toPx() * 2f
+                        scaleX = lerp(1f - growthPx / size.width.coerceAtLeast(growthPx + 1f), 1f, lensMotion.scaleX) *
                             (1f + stretch * SegmentedStretchWidth) *
                             (1f + overdragFraction * SegmentedOverdragStretchWidth)
-                        scaleY = lensMotion.scaleY *
+                        scaleY = lerp(1f - growthPx / size.height.coerceAtLeast(growthPx + 1f), 1f, lensMotion.scaleY) *
                             (1f - stretch * SegmentedStretchHeight) *
                             (1f - overdragFraction * SegmentedOverdragStretchHeight)
+                    },
+                    onDrawSurface = {
+                        val glass = lensMotion.pressProgress.fastCoerceIn(0f, 1f)
+                        drawRect(Color.Black.copy(alpha = 0.03f * glass))
                     }
                 )
-                .width(with(density) { dropletWidthPx.toDp() })
-                .height(dropletHeight)
         )
     }
 }

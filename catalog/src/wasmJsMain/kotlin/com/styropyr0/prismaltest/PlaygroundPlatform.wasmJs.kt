@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.window.DialogProperties
 import com.styropyr0.prismal.PrismalBackdrop
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
@@ -108,6 +107,3 @@ actual fun rememberPlaygroundHaptics(): PlaygroundHaptics {
         }
     }
 }
-
-actual fun fullScreenDialogProperties(): DialogProperties =
-    DialogProperties(usePlatformDefaultWidth = false, usePlatformInsets = false)

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -79,6 +80,11 @@ private val SelectorDropletWidthSpring = spring<Float>(
     stiffness = 280f,
 )
 
+private fun Modifier.widthPx(width: Int): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(width, placeable.height) { placeable.place(0, 0) }
+}
+
 private enum class SelectorSubcomposeSlot {
     Main,
     Measure,
@@ -122,12 +128,12 @@ fun PrismalHorizontalSelector(
 
     val itemContentWidthsPx = remember(labels, labelStyle) {
         labels.map { label ->
-            textMeasurer.measure(label, style = labelStyle, maxLines = 1).size.width.toFloat()
+            textMeasurer.measure(label, style = labelStyle, maxLines = 1).size.width
         }
     }
-    val itemPaddingPx = with(density) { itemPadding.toPx() }
+    val itemPaddingPx = with(density) { itemPadding.roundToPx() }
     val itemWidthsPx = remember(itemContentWidthsPx, itemPaddingPx) {
-        itemContentWidthsPx.map { it + itemPaddingPx * 2f }.toFloatArray()
+        itemContentWidthsPx.map { it + itemPaddingPx * 2 }
     }
 
     PrismalHorizontalSelectorBody(
@@ -203,7 +209,7 @@ fun PrismalHorizontalSelector(
             minHeight = 0,
             maxHeight = Constraints.Infinity,
         )
-        val itemWidthsPx = FloatArray(itemCount) { index ->
+        val itemWidthsPx = List(itemCount) { index ->
             subcompose(SelectorSubcomposeSlot.Measure to index) {
                 Box(
                     modifier = Modifier.padding(itemPadding),
@@ -211,7 +217,7 @@ fun PrismalHorizontalSelector(
                 ) {
                     itemContent(index, 0f)
                 }
-            }.first().measure(measureConstraints).width.toFloat()
+            }.first().measure(measureConstraints).width
         }
 
         val mainPlaceable = subcompose(SelectorSubcomposeSlot.Main) {
@@ -245,7 +251,7 @@ fun PrismalHorizontalSelector(
 @Composable
 private fun PrismalHorizontalSelectorBody(
     itemCount: Int,
-    itemWidthsPx: FloatArray,
+    itemWidthsPx: List<Int>,
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     backdrop: PrismalBackdrop,
@@ -279,7 +285,7 @@ private fun PrismalHorizontalSelectorBody(
 
     labelsBackdrop.readSamplingState()
 
-    val spacingPx = with(density) { itemSpacing.toPx() }
+    val spacingPx = with(density) { itemSpacing.roundToPx() }
 
     BoxWithConstraints(
         modifier
@@ -287,9 +293,9 @@ private fun PrismalHorizontalSelectorBody(
             .height(SelectorHeight)
             .clipToBounds()
     ) {
-        val viewportWidthPx = with(density) { maxWidth.toPx() }
-        val startSpacerPx = viewportWidthPx / 2f - itemWidthsPx.first() / 2f
-        val endSpacerPx = viewportWidthPx / 2f - itemWidthsPx.last() / 2f
+        val viewportWidthPx = constraints.maxWidth
+        val startSpacerPx = ((viewportWidthPx - itemWidthsPx.first()) / 2).coerceAtLeast(0)
+        val endSpacerPx = ((viewportWidthPx - itemWidthsPx.last() + 1) / 2).coerceAtLeast(0)
 
         val snapOffsetsPx = remember(itemWidthsPx, spacingPx, startSpacerPx, viewportWidthPx) {
             itemWidthsPx.indices.map { index ->
@@ -386,10 +392,10 @@ private fun PrismalHorizontalSelectorBody(
                 rowModifier,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(Modifier.width(with(density) { startSpacerPx.toDp() }))
+                Spacer(Modifier.widthPx(startSpacerPx))
 
                 repeat(itemCount) { index ->
-                    if (index > 0) Spacer(Modifier.width(itemSpacing))
+                    if (index > 0) Spacer(Modifier.widthPx(spacingPx))
 
                     val itemCenterOnScreen = itemCenterInContent(index) - scrollState.value.toFloat()
                     val distanceFromCenter = abs(itemCenterOnScreen - viewportCenterX) / (viewportWidthPx / 2f)
@@ -400,7 +406,7 @@ private fun PrismalHorizontalSelectorBody(
 
                     Box(
                         modifier = Modifier
-                            .width(with(density) { itemWidthsPx[index].toDp() })
+                            .widthPx(itemWidthsPx[index])
                             .then(
                                 if (interactive && selectOnTap) {
                                     Modifier.selectable(
@@ -425,7 +431,7 @@ private fun PrismalHorizontalSelectorBody(
                     }
                 }
 
-                Spacer(Modifier.width(with(density) { endSpacerPx.toDp() }))
+                Spacer(Modifier.widthPx(endSpacerPx))
             }
         }
 

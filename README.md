@@ -365,7 +365,7 @@ All components take a `backdrop: PrismalBackdrop` and degrade effects automatica
 | `PrismalRangeSlider` | `…components` | Two-thumb slider selecting a sub-range |
 | `PrismalGlassStepper` | `…components` | − / + capsule with a touch glow and hold-to-repeat |
 | `PrismalSegmentedControl` | `…components` | Segmented picker on a capsule track with a draggable glass thumb |
-| `PrismalGlassMenu` | `…components` | Popup menu that morphs out of a droplet at its anchor |
+| `PrismalGlassMenu` | `…components` | Popup menu that grows out of its anchor |
 | `PrismalGlassProgressBar` | `…components` | Determinate or indeterminate track |
 | `PrismalGradientGlassPanel` | `…components` | Vertical gradient blur / refraction panel |
 | `PrismalHorizontalSelector` | `…components` | iOS-style camera-mode picker with fixed liquid droplet |
@@ -878,7 +878,7 @@ The segmented control, stepper and range slider sample `LocalPrismalParentGlassL
 
 ### Segmented control
 
-Labels sit on a translucent capsule track, with a resting thumb behind the selected one that is taller than the track. Press or drag the thumb and it turns into a glass lens: the track shrinks under it (`dropletTrackScale`, labels keep their size) so the backdrop shows around it, and the rim refracts. It stops at the first and last segment. Tap a label, or drag the thumb across labels; it snaps to the nearest one on release. Below API 33 the lens keeps its edge highlight and shadow, but not refraction or the shrink. `trackColor` and `thumbColor` override the theme defaults.
+Labels sit on a translucent capsule track, with a flat thumb inset behind the selected one. Press or drag the thumb and it expands past the track into the same liquid-glass droplet as `PrismalHorizontalSelector`. Set `dropletTrackScale` below `1f` to shrink the track seen through the lens. It stops at the first and last segment. Tap a label, or drag the thumb across labels; it snaps to the nearest one on release. The track is 36 dp tall by default (`height`). Below API 33 the lens keeps its edge highlight and shadow, but not refraction. `trackColor` and `thumbColor` override the theme defaults.
 
 ```kotlin
 var period by remember { mutableIntStateOf(0) }
@@ -925,7 +925,7 @@ PrismalRangeSlider(
 
 ### Menu
 
-The menu grows out of a droplet at the anchor's end edge, then opens below the anchor (or above it when there is no room). It is shown in a dialog window, so give it a backdrop that covers the whole screen, such as a merged background + screen layer.
+The menu grows out of the anchor's end edge, then opens below the anchor (or above it when there is no room). It is shown in a dialog window, so give it a backdrop that covers the whole screen, such as a merged background + screen layer.
 
 ```kotlin
 var open by remember { mutableStateOf(false) }

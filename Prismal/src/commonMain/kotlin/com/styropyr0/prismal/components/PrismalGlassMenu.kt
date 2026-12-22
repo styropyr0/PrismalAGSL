@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -18,39 +17,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -67,9 +65,10 @@ import com.styropyr0.prismal.effects.applyPrismalGlassEffects
 import com.styropyr0.prismal.shapes.PrismalRoundedCornerStyle
 import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
 import com.styropyr0.prismal.specular.PrismalSpecular
-import kotlin.math.min
+import kotlin.math.roundToInt
 
-private val MenuMorphSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 520f)
+private val MenuMorphSpring = spring<Float>(dampingRatio = 0.8f, stiffness = 650f)
+private const val MenuCloseThreshold = 0.2f
 private val MenuMinWidth = 180.dp
 private val MenuMaxWidth = 280.dp
 private val MenuSeedSize = 30.dp
@@ -87,8 +86,7 @@ fun Modifier.prismalMenuAnchor(onBoundsChanged: (Rect) -> Unit): Modifier =
     this.onGloballyPositioned { coordinates -> onBoundsChanged(coordinates.boundsInWindow()) }
 
 /**
- * Glass popup menu that grows out of a droplet at the anchor's end edge and morphs into a
- * rounded panel.
+ * Glass popup menu that grows out of the anchor's end edge into a rounded panel.
  *
  * The menu opens below the anchor, or above it when there is not enough room. Its height
  * follows [content]; its width follows the anchor, clamped to 180–280 dp unless [width]
@@ -135,73 +133,37 @@ fun PrismalGlassMenu(
     backdrop.readSamplingState()
 
     val transition = updateTransition(expanded, label = "prismalGlassMenu")
-    val morph by transition.animateFloat(
+    val morph = transition.animateFloat(
         transitionSpec = {
             if (initialState != targetState) MenuMorphSpring else snap()
         },
         label = "morph"
     ) { open -> if (open) 1f else 0f }
     val closing = !transition.targetState
-    var contentHeightPx by remember { mutableIntStateOf(0) }
+    val stillVisible by remember { derivedStateOf { morph.value > MenuCloseThreshold } }
 
-    if (!expanded && morph <= 0.2f) return
+    if (!expanded && !stillVisible) return
+
+    val currentClosing by rememberUpdatedState(closing)
+    val popupAlpha = remember {
+        {
+            val value = morph.value
+            if (currentClosing) ((value - MenuCloseThreshold) / (1f - MenuCloseThreshold)).coerceIn(0f, 1f)
+            else (value / 0.35f).coerceIn(0f, 1f)
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = prismalFullScreenDialogProperties()
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val screenWidthPx = constraints.maxWidth.toFloat()
-            val screenHeightPx = constraints.maxHeight.toFloat()
-            val marginPx = with(density) { MenuScreenMargin.toPx() }
-            val gapPx = with(density) { MenuAnchorGap.toPx() }
-            val seedPx = with(density) { MenuSeedSize.toPx() }
+        var menuOrigin by remember { mutableStateOf(IntOffset.Zero) }
 
-            val menuWidthPx = with(density) {
-                width?.toPx()
-                    ?: anchorBounds.width.coerceIn(MenuMinWidth.toPx(), MenuMaxWidth.toPx())
-            }.coerceAtMost(screenWidthPx - marginPx * 2f)
-            val menuHeightPx = contentHeightPx.toFloat()
-                .coerceAtMost(screenHeightPx - marginPx * 2f)
-
-            val targetX =
-                (if (isLtr) anchorBounds.right - menuWidthPx else anchorBounds.left)
-                    .coerceIn(marginPx, (screenWidthPx - menuWidthPx - marginPx).coerceAtLeast(marginPx))
-            val opensAbove = anchorBounds.bottom + gapPx + menuHeightPx > screenHeightPx - marginPx
-            val targetY =
-                (if (opensAbove) anchorBounds.top - menuHeightPx - gapPx else anchorBounds.bottom + gapPx)
-                    .coerceAtLeast(marginPx)
-
-            val seedX = if (isLtr) anchorBounds.right - seedPx else anchorBounds.left
-            val seedY = anchorBounds.top + (anchorBounds.height - seedPx) / 2f
-
-            val popupX = lerp(seedX, targetX, morph)
-            val popupY = lerp(seedY, targetY, morph)
-
-            val rawWidthPx = lerp(seedPx, menuWidthPx, morph)
-            val rawHeightPx = lerp(seedPx, menuHeightPx.coerceAtLeast(seedPx), morph)
-            val squareBias = (1f - morph).coerceIn(0f, 1f).let { it * it }
-            val squareSidePx = maxOf(rawWidthPx, rawHeightPx)
-            val popupWidthPx = lerp(rawWidthPx, squareSidePx, squareBias)
-            val popupHeightPx = lerp(rawHeightPx, squareSidePx, squareBias)
-
-            val popupAlpha =
-                if (closing) ((morph - 0.2f) / 0.8f).coerceIn(0f, 1f)
-                else (morph / 0.35f).coerceIn(0f, 1f)
-
-            val cornerDp = with(density) {
-                lerp(MenuSeedSize.toPx() / 2f, cornerRadius.toPx(), morph)
-                    .coerceAtMost(min(popupWidthPx, popupHeightPx) / 2f)
-                    .toDp()
-            }
-            val popupShape: () -> Shape = {
-                PrismalRoundedRectangle(cornerDp, PrismalRoundedCornerStyle.Continuous)
-            }
-
+        Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(scrimColor.copy(alpha = scrimColor.alpha * popupAlpha))
+                    .drawBehind { drawRect(scrimColor, alpha = popupAlpha()) }
                     .clickable(
                         interactionSource = null,
                         indication = null,
@@ -211,15 +173,35 @@ fun PrismalGlassMenu(
 
             Box(
                 modifier
-                    .offset { IntOffset(popupX.toInt(), popupY.toInt()) }
-                    .size(
-                        with(density) { popupWidthPx.toDp() },
-                        with(density) { popupHeightPx.toDp() }
-                    )
-                    .graphicsLayer { alpha = popupAlpha }
+                    .layout { measurable, constraints ->
+                        val margin = MenuScreenMargin.roundToPx()
+                        val gap = MenuAnchorGap.roundToPx()
+                        val menuWidth = (width?.toPx()
+                            ?: anchorBounds.width.coerceIn(MenuMinWidth.toPx(), MenuMaxWidth.toPx()))
+                            .roundToInt()
+                            .coerceAtMost(constraints.maxWidth - margin * 2)
+                            .coerceAtLeast(0)
+                        val placeable = measurable.measure(
+                            Constraints(
+                                minWidth = menuWidth,
+                                maxWidth = menuWidth,
+                                maxHeight = (constraints.maxHeight - margin * 2).coerceAtLeast(0)
+                            )
+                        )
+                        val left = if (isLtr) anchorBounds.right - menuWidth else anchorBounds.left
+                        val x = left.roundToInt()
+                            .coerceAtMost(constraints.maxWidth - menuWidth - margin)
+                            .coerceAtLeast(margin)
+                        val below = anchorBounds.bottom.roundToInt() + gap
+                        val opensAbove = below + placeable.height > constraints.maxHeight - margin
+                        val y = (if (opensAbove) anchorBounds.top.roundToInt() - placeable.height - gap else below)
+                            .coerceAtLeast(margin)
+                        menuOrigin = IntOffset(x, y)
+                        layout(placeable.width, placeable.height) { placeable.place(x, y) }
+                    }
                     .drawPrismalGlass(
                         backdrop = backdrop,
-                        shape = popupShape,
+                        shape = { PrismalRoundedRectangle(cornerRadius, PrismalRoundedCornerStyle.Continuous) },
                         effects = effects ?: {
                             applyPrismalGlassEffects(
                                 density = density,
@@ -233,6 +215,21 @@ fun PrismalGlassMenu(
                         },
                         specular = specular,
                         depthShadow = { PrismalDepthShadow.Default },
+                        layerBlock = {
+                            val progress = morph.value
+                            val seed = MenuSeedSize.toPx()
+                            val seedCenterX =
+                                if (isLtr) anchorBounds.right - seed / 2f else anchorBounds.left + seed / 2f
+                            val startScale = (seed / size.maxDimension.coerceAtLeast(1f)).coerceAtMost(1f)
+                            val scale = lerp(startScale, 1f, progress)
+                            scaleX = scale
+                            scaleY = scale
+                            translationX =
+                                (seedCenterX - menuOrigin.x - size.width / 2f) * (1f - progress)
+                            translationY =
+                                (anchorBounds.center.y - menuOrigin.y - size.height / 2f) * (1f - progress)
+                            alpha = popupAlpha()
+                        },
                         onDrawSurface = { drawRect(resolvedSurfaceColor) }
                     )
                     .then(
@@ -251,14 +248,7 @@ fun PrismalGlassMenu(
                         }
                     )
             ) {
-                Column(
-                    Modifier
-                        .wrapContentWidth(Alignment.Start, unbounded = true)
-                        .wrapContentHeight(Alignment.Top, unbounded = true)
-                        .width(with(density) { menuWidthPx.toDp() })
-                        .onSizeChanged { contentHeightPx = it.height },
-                    content = content
-                )
+                Column(Modifier.fillMaxWidth(), content = content)
             }
         }
     }

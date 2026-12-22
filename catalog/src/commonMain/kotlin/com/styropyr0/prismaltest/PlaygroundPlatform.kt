@@ -3,7 +3,6 @@ package com.styropyr0.prismaltest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.DialogProperties
 import com.styropyr0.prismal.PrismalBackdrop
 
 @Stable
@@ -43,5 +42,3 @@ expect fun DeviceSensorsSection(
     params: GlassPlaygroundParams,
     luminance: () -> Float,
 )
-
-expect fun fullScreenDialogProperties(): DialogProperties

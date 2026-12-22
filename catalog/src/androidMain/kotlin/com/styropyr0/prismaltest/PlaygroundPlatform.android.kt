@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
@@ -126,6 +125,3 @@ actual fun rememberPlaygroundStore(): PlaygroundStore {
         }
     }
 }
-
-actual fun fullScreenDialogProperties(): DialogProperties =
-    DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
