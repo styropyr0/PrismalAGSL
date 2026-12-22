@@ -308,9 +308,12 @@ private fun PrismalHorizontalSelectorBody(
             }
         }
 
+        val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+        val currentSnapOffsets by rememberUpdatedState(snapOffsetsPx)
+
         fun indexForScroll(scrollPx: Int): Int {
-            if (snapOffsetsPx.isEmpty()) return 0
-            return snapOffsetsPx.indices.minByOrNull { abs(snapOffsetsPx[it] - scrollPx) } ?: 0
+            val offsets = currentSnapOffsets
+            return offsets.indices.minByOrNull { abs(offsets[it] - scrollPx) } ?: 0
         }
 
         fun itemCenterInContent(index: Int): Float {
@@ -325,14 +328,14 @@ private fun PrismalHorizontalSelectorBody(
         var isScrolling by remember { mutableIntStateOf(0) }
 
         suspend fun snapToIndex(index: Int) {
-            val targetOffset = snapOffsetsPx.getOrElse(index) { 0 }
+            val targetOffset = currentSnapOffsets.getOrElse(index) { 0 }
             val delta = targetOffset - scrollState.value
             if (abs(delta) > 0.5f) {
                 scrollState.animateScrollBy(delta.toFloat(), SelectorSnapSpring)
             }
             lockedIndex = index
             focusedIndex = index
-            if (index != selectedIndex) {
+            if (index != currentSelectedIndex) {
                 onSelectedState.value(index)
             }
         }
