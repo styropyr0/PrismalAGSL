@@ -190,7 +190,7 @@ dependencyResolutionManagement {
 
 ### 2. Add the dependency
 
-Replace `TAG` with a [GitHub release tag](https://github.com/styropyr0/PrismalAGSL/releases) (for example `v1.0.8`):
+Replace `TAG` with a [GitHub release tag](https://github.com/styropyr0/PrismalAGSL/releases) (for example `v1.0.9`):
 
 ```kotlin
 dependencies {

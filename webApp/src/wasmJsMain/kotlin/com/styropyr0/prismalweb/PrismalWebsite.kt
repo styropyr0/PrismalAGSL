@@ -103,7 +103,7 @@ private enum class Section(val label: String, val eyebrow: String) {
 }
 
 private const val WallpaperKey = "web.wallpaper"
-private const val LibraryVersion = "1.0.8"
+private const val LibraryVersion = "1.0.9"
 
 private val TabLabelStyle = TextStyle(
     fontSize = 10.sp,

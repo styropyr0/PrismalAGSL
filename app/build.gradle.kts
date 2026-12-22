@@ -15,8 +15,8 @@ android {
         applicationId = "com.styropyr0.prismaltest"
         minSdk = 25
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.0.8"
+        versionCode = 7
+        versionName = "1.0.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
